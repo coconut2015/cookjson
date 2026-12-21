@@ -54,4 +54,58 @@ public class LargeNumberAfterNegativeTest
 			Assert.assertEquals (-999999999, p.getInt ());
 		}
 	}
+
+	/**
+	 * The int and long limits, the values just past them, and the values at
+	 * the length limits of the fast path.
+	 */
+	private static final String[] LIMITS =
+	{
+		"2147483647", "-2147483648", "2147483648", "-2147483649",
+		"999999999", "-999999999", "1000000000", "-1000000000",
+		"9223372036854775807", "-9223372036854775808", "9223372036854775808", "-9223372036854775809",
+		"999999999999999999", "-999999999999999999", "1000000000000000000", "-1000000000000000000",
+		// the length limits for negative numbers
+		"-99999999", "-100000000", "-99999999999999999", "-100000000000000000",
+		"0", "-0"
+	};
+
+	/**
+	 * Each limit value alone, after a negative number and after a positive
+	 * number, with buffers small enough for the slow path and large enough
+	 * for the fast path.  The JSON-P javadoc defines getInt () and
+	 * getLong () as BigDecimal.intValue () and longValue (), so the values
+	 * past the limits are truncated.
+	 */
+	@Test
+	public void testLimits ()
+	{
+		String[] prefixes = { "", "-1,", "1," };
+		for (String value : LIMITS)
+		{
+			BigDecimal expected = new BigDecimal (value);
+			for (String prefix : prefixes)
+			{
+				String json = "[" + prefix + value + "]";
+				for (int size = 2; size <= 41; ++size)
+				{
+					CookJsonParser[] parsers =
+					{
+						new TextJsonParser (new StringReader (json), size),
+						new UTF8TextJsonParser (new ByteArrayInputStream (json.getBytes (BOM.utf8)), size)
+					};
+					for (CookJsonParser p : parsers)
+					{
+						String message = json + " " + p.getClass ().getSimpleName () + " " + size;
+						p.next ();
+						if (prefix.length () > 0)
+							p.next ();
+						p.next ();
+						Assert.assertEquals (message, expected.intValue (), p.getInt ());
+						Assert.assertEquals (message, expected.longValue (), p.getLong ());
+					}
+				}
+			}
+		}
+	}
 }
