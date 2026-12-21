@@ -112,6 +112,7 @@ class JsonArrayBuilderImpl implements JsonArrayBuilder
 	@Override
 	public JsonArray build ()
 	{
-		return m_array;
+		// return a copy, since this builder can still be changed.
+		return (JsonArray) m_array.clone ();
 	}
 }

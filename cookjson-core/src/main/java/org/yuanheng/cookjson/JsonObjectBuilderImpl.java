@@ -112,7 +112,8 @@ class JsonObjectBuilderImpl implements JsonObjectBuilder
 	@Override
 	public JsonObject build ()
 	{
-		return m_object;
+		// return a copy, since this builder can still be changed.
+		return (JsonObject) m_object.clone ();
 	}
 
 }
