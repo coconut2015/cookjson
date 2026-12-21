@@ -794,7 +794,11 @@ public class TextJsonGenerator implements CookJsonGenerator
 		try
 		{
 			writeComma ();
-			return writeValue (value);
+			writeValue (value);
+			// only one root value is allowed.
+			if (m_state == GeneratorState.INITIAL)
+				m_state = GeneratorState.END;
+			return this;
 		}
 		catch (IOException ex)
 		{
