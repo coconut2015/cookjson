@@ -16,8 +16,10 @@
 package org.yuanheng.cookjson;
 
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.IOException;
 
+import org.junit.Assert;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
@@ -116,5 +118,20 @@ public class ConvertJsonTest
 
 		expectFile = new File ("../tests/data/binary2.json".replace ('/', File.separatorChar));
 		FileAssert.assertBinaryEquals (expectFile, dstFile);
+	}
+
+	@Test
+	public void testNoFix () throws Exception
+	{
+		File srcFile = new File ("../tests/data/complex1.json".replace ('/', File.separatorChar));
+		File dstFile = testFolder.newFile ("nofix.bson");
+		ConvertJson.main (new String[]{ "-f", srcFile.getPath (), "-t", dstFile.getPath (), "-n" });
+
+		// the length of the root document is not set
+		FileInputStream is = new FileInputStream (dstFile);
+		byte[] length = new byte[4];
+		Assert.assertEquals (4, is.read (length));
+		is.close ();
+		Assert.assertArrayEquals (new byte[4], length);
 	}
 }
