@@ -189,7 +189,7 @@ public class PrettyTextJsonGenerator extends TextJsonGenerator
 			}
 			case NUMBER:
 			{
-				w (value.toString ());
+				writeNumber ((JsonNumber) value);
 				break;
 			}
 			case STRING:
