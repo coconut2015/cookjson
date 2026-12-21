@@ -49,6 +49,10 @@ public class UTF8TextJsonParser implements CookJsonParser, CommentJsonParser
 	private byte[] m_appendBuf = new byte[8193];
 	/** position tracking for append buffer */
 	private int m_appendPos;
+	/** the last escaped high surrogate in the current string, or 0. */
+	private int m_highSurrogate;
+	/** position in append buffer after the high surrogate. */
+	private int m_highSurrogateEnd;
 
 	private long m_line;
 	private long m_offset;
@@ -647,6 +651,60 @@ public class UTF8TextJsonParser implements CookJsonParser, CommentJsonParser
 		unread ();
 	}
 
+	private void appendUtf8 (int codePoint)
+	{
+		if (codePoint < 0x80)
+			append ((byte) codePoint);
+		else
+		{
+			if (codePoint < 0x800)
+				append ((byte) (0xc0 | (codePoint >> 6)));
+			else
+			{
+				if (codePoint < 0x10000)
+					append ((byte) (0xe0 | (codePoint >> 12)));
+				else
+				{
+					append ((byte) (0xf0 | (codePoint >> 18)));
+					append ((byte) (0x80 | ((codePoint >> 12) & 0x3f)));
+				}
+				append ((byte) (0x80 | ((codePoint >> 6) & 0x3f)));
+			}
+			append ((byte) (0x80 | (codePoint & 0x3f)));
+		}
+	}
+
+	/**
+	 * Append the UTF-16 code unit of a Unicode escape sequence.
+	 * <p>
+	 * Surrogates have no UTF-8 encoding.  The replacement character is
+	 * written for them, and the one for a high surrogate is overwritten if
+	 * the low surrogate immediately follows.
+	 *
+	 * @param	ch
+	 *			the UTF-16 code unit.
+	 */
+	private void appendUnicode (int ch)
+	{
+		if (ch < Character.MIN_SURROGATE || ch > Character.MAX_SURROGATE)
+		{
+			appendUtf8 (ch);
+			return;
+		}
+		if (ch >= Character.MIN_LOW_SURROGATE &&
+			m_highSurrogate != 0 &&
+			m_highSurrogateEnd == m_appendPos)
+		{
+			m_appendPos -= 3;	// the length of the replacement character
+			appendUtf8 (Character.toCodePoint ((char) m_highSurrogate, (char) ch));
+			m_highSurrogate = 0;
+			return;
+		}
+		appendUtf8 (0xfffd);
+		m_highSurrogate = ch < Character.MIN_LOW_SURROGATE ? ch : 0;
+		m_highSurrogateEnd = m_appendPos;
+	}
+
 	private void readEscape () throws IOException
 	{
 		byte ch = read ();
@@ -707,7 +765,7 @@ public class UTF8TextJsonParser implements CookJsonParser, CommentJsonParser
 					}
 					throw unexpected (ch);
 				}
-				append ((byte) val);
+				appendUnicode (val);
 				break;
 			}
 			default:
@@ -781,6 +839,7 @@ public class UTF8TextJsonParser implements CookJsonParser, CommentJsonParser
 	private void readComplexString (int readPos) throws IOException
 	{
 		m_simple = false;
+		m_highSurrogate = 0;
 		final byte[] readBuf = m_readBuf;
 		int len = readPos - m_start;
 		// first, copy the string
