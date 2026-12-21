@@ -288,7 +288,7 @@ public class BsonParser implements CookJsonParser
 		}
 		catch (IOException ex)
 		{
-			throw new JsonParsingException (ex.getMessage (), ex, m_location);
+			throw new JsonParsingException (ex.getMessage (), ex, getLocation ());
 		}
 	}
 
@@ -377,7 +377,12 @@ public class BsonParser implements CookJsonParser
 	@Override
 	public JsonLocation getLocation ()
 	{
-		return m_location;
+		// m_location changes as we parse, so return a copy.
+		JsonLocationImpl location = new JsonLocationImpl ();
+		location.m_lineNumber = m_location.m_lineNumber;
+		location.m_columnNumber = m_location.m_columnNumber;
+		location.m_streamOffset = m_location.m_streamOffset;
+		return location;
 	}
 
 	@Override
@@ -390,7 +395,7 @@ public class BsonParser implements CookJsonParser
 		}
 		catch (IOException ex)
 		{
-			throw new JsonParsingException (ex.getMessage (), ex, m_location);
+			throw new JsonParsingException (ex.getMessage (), ex, getLocation ());
 		}
 	}
 
