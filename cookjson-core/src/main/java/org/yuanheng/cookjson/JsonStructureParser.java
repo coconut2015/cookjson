@@ -136,6 +136,7 @@ public class JsonStructureParser implements CookJsonParser
 				else
 				{
 					m_name = q.names.removeFirst ();
+					m_value = null;
 					m_event = Event.KEY_NAME;
 				}
 			}
@@ -274,6 +275,9 @@ public class JsonStructureParser implements CookJsonParser
 	@Override
 	public JsonValue getValue ()
 	{
+		// there is no value for key names and the ends of objects / arrays.
+		if (m_value == null)
+			throw new IllegalStateException ();
 		return m_value;
 	}
 }
