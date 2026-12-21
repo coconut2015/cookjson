@@ -1307,8 +1307,7 @@ public class TextJsonParser implements CookJsonParser, CommentJsonParser
 		if (m_int)
 		{
 			int len = m_simple ? m_len : m_appendPos;
-			if (len < 10 ||
-				(len < 11 && m_appendBuf[0] == '-'))
+			if (len < 10)
 			{
 				return Integer.valueOf (getBufferString ());
 			}
@@ -1325,8 +1324,7 @@ public class TextJsonParser implements CookJsonParser, CommentJsonParser
 		if (m_int)
 		{
 			int len = m_simple ? m_len : m_appendPos;
-			if (len < 19 ||
-				(len < 20 && m_appendBuf[0] == '-'))
+			if (len < 19)
 			{
 				return Long.valueOf (getBufferString ());
 			}
