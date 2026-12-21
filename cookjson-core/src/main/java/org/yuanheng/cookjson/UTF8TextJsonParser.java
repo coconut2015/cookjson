@@ -357,7 +357,7 @@ public class UTF8TextJsonParser implements CookJsonParser, CommentJsonParser
 			{
 				byte ch = read ();
 				if (ch != str.charAt (i))
-					throw ioError ("expecting '" + ch + "'");
+					throw ioError ("expecting '" + str.charAt (i) + "'");
 			}
 		}
 		else
@@ -368,7 +368,12 @@ public class UTF8TextJsonParser implements CookJsonParser, CommentJsonParser
 			{
 				byte ch = readBuf[readPos++];
 				if (ch != str.charAt (i))
-					throw ioError ("expecting '" + ch + "'");
+				{
+					m_readPos = readPos;
+					m_offset += i + 1;
+					m_column += i + 1;
+					throw ioError ("expecting '" + str.charAt (i) + "'");
+				}
 			}
 			m_readPos = readPos;
 			m_offset += len;
