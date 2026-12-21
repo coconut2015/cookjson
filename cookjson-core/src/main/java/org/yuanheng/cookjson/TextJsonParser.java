@@ -1357,6 +1357,8 @@ public class TextJsonParser implements CookJsonParser, CommentJsonParser
 	@Override
 	public JsonLocation getLocation ()
 	{
+		if (m_event == null)
+			return getCurrentLocation ();
 		JsonLocationImpl location = new JsonLocationImpl ();
 		long diff = 0;
 		switch (m_event)
