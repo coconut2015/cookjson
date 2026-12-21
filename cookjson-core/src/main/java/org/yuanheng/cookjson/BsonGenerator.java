@@ -27,6 +27,7 @@ import javax.json.stream.JsonGenerationException;
 import javax.json.stream.JsonGenerator;
 
 import org.yuanheng.cookjson.value.CookJsonBinary;
+import org.yuanheng.cookjson.value.CookJsonDouble;
 
 /**
  * A simple implementation of JsonGenerator that generates
@@ -359,6 +360,8 @@ public class BsonGenerator implements CookJsonGenerator
 			case NUMBER:
 			{
 				JsonNumber number = (JsonNumber)value;
+				if (number instanceof CookJsonDouble)
+					return writeValue (number.doubleValue ());
 				if (number.isIntegral ())
 				{
 					// try write the number in int / long first and see it
