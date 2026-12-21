@@ -174,7 +174,7 @@ public class UTF8TextJsonParser implements CookJsonParser, CommentJsonParser
 			{
 				if (ch < ' ' || ch > 127)
 				{
-					String hex = Integer.toHexString (ch);
+					String hex = Integer.toHexString (ch & 0xff);
 					charStr = "\\u" + ("0000".substring (hex.length ())) + hex;
 				}
 				else
