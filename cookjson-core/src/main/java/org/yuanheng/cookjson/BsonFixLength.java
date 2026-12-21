@@ -59,7 +59,6 @@ public class BsonFixLength
 		Stack<Long> matches = new Stack<Long> ();
 		Pair pair;
 
-		boolean firstObject = true;
 		boolean justStarted = false;
 
 		while (p.hasNext ())
@@ -69,11 +68,12 @@ public class BsonFixLength
 			{
 				case START_ARRAY:
 				case START_OBJECT:
-					if (firstObject)
+					if (justStarted)
 					{
+						// this is the first element of an array.  The array
+						// length is right before it.
 						offset = p.getLocation ().getStreamOffset ();
-						matches.push (offset);
-						firstObject = false;
+						matches.push (offset - 4);
 					}
 					justStarted = true;
 					break;
