@@ -577,6 +577,19 @@ public class BsonGenerator implements CookJsonGenerator
 		return this;
 	}
 
+	/**
+	 * Get the exception for a call that is only valid in an array.
+	 *
+	 * @return	the exception to be thrown.
+	 */
+	private JsonGenerationException notInArrayError ()
+	{
+		// nothing can be written after the root value.
+		if (m_state == GeneratorState.END)
+			return new JsonGenerationException (ErrorMessage.invalidContext);
+		return new JsonGenerationException (ErrorMessage.notInArrayContext);
+	}
+
 	@Override
 	public JsonGenerator write (JsonValue value)
 	{
@@ -590,7 +603,7 @@ public class BsonGenerator implements CookJsonGenerator
 					throw new JsonGenerationException (ErrorMessage.invalidContext);
 			}
 			else
-				throw new JsonGenerationException (ErrorMessage.notInArrayContext);
+				throw notInArrayError ();
 		}
 		return writeValue (value);
 	}
@@ -600,7 +613,7 @@ public class BsonGenerator implements CookJsonGenerator
 	{
 //		assert Debug.debug ("WRITE: VALUE_BINARY");
 		if (m_state != GeneratorState.IN_ARRAY)
-			throw new JsonGenerationException (ErrorMessage.notInArrayContext);
+			throw notInArrayError ();
 		return writeValue (value);
 	}
 
@@ -609,7 +622,7 @@ public class BsonGenerator implements CookJsonGenerator
 	{
 //		assert Debug.debug ("WRITE: VALUE_STRING");
 		if (m_state != GeneratorState.IN_ARRAY)
-			throw new JsonGenerationException (ErrorMessage.notInArrayContext);
+			throw notInArrayError ();
 		return writeValue (value);
 	}
 
@@ -618,7 +631,7 @@ public class BsonGenerator implements CookJsonGenerator
 	{
 //		assert Debug.debug ("WRITE: VALUE_NUMBER: (BigDecimal)" + value);
 		if (m_state != GeneratorState.IN_ARRAY)
-			throw new JsonGenerationException (ErrorMessage.notInArrayContext);
+			throw notInArrayError ();
 		if (m_useDouble)
 			return writeValue (value.doubleValue ());
 		return writeValue (value.toString ());
@@ -629,7 +642,7 @@ public class BsonGenerator implements CookJsonGenerator
 	{
 //		assert Debug.debug ("WRITE: VALUE_NUMBER: (BigInteger)" + value);
 		if (m_state != GeneratorState.IN_ARRAY)
-			throw new JsonGenerationException (ErrorMessage.notInArrayContext);
+			throw notInArrayError ();
 		if (m_useDouble)
 			return writeValue (value.doubleValue ());
 		return writeValue (value.toString ());
@@ -640,7 +653,7 @@ public class BsonGenerator implements CookJsonGenerator
 	{
 //		assert Debug.debug ("WRITE: VALUE_NUMBER: (int)" + value);
 		if (m_state != GeneratorState.IN_ARRAY)
-			throw new JsonGenerationException (ErrorMessage.notInArrayContext);
+			throw notInArrayError ();
 		return writeValue (value);
 	}
 
@@ -649,7 +662,7 @@ public class BsonGenerator implements CookJsonGenerator
 	{
 //		assert Debug.debug ("WRITE: VALUE_NUMBER: (long)" + value);
 		if (m_state != GeneratorState.IN_ARRAY)
-			throw new JsonGenerationException (ErrorMessage.notInArrayContext);
+			throw notInArrayError ();
 		return writeValue (value);
 	}
 
@@ -658,7 +671,7 @@ public class BsonGenerator implements CookJsonGenerator
 	{
 //		assert Debug.debug ("WRITE: VALUE_NUMBER: (double)" + value);
 		if (m_state != GeneratorState.IN_ARRAY)
-			throw new JsonGenerationException (ErrorMessage.notInArrayContext);
+			throw notInArrayError ();
 		return writeValue (value);
 	}
 
@@ -667,7 +680,7 @@ public class BsonGenerator implements CookJsonGenerator
 	{
 //		assert Debug.debug ("WRITE: VALUE_" + (value ? "TRUE" : "FALSE"));
 		if (m_state != GeneratorState.IN_ARRAY)
-			throw new JsonGenerationException (ErrorMessage.notInArrayContext);
+			throw notInArrayError ();
 		return writeValue (value);
 	}
 
@@ -676,7 +689,7 @@ public class BsonGenerator implements CookJsonGenerator
 	{
 //		assert Debug.debug ("WRITE: VALUE_NULL");
 		if (m_state != GeneratorState.IN_ARRAY)
-			throw new JsonGenerationException (ErrorMessage.notInArrayContext);
+			throw notInArrayError ();
 		return writeNullValue ();
 	}
 
