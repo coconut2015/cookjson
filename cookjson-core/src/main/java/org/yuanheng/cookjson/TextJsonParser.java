@@ -1049,7 +1049,15 @@ public class TextJsonParser implements CookJsonParser, CommentJsonParser
 		}
 	}
 
-	private void expectKeyName () throws IOException
+	/**
+	 * Read the next key name, or the end of the object.
+	 *
+	 * @param	allowEnd
+	 *			if the object can end here.  It is false after a comma.
+	 * @throws	IOException
+	 * 			in case of error.
+	 */
+	private void expectKeyName (boolean allowEnd) throws IOException
 	{
 		for (;;)
 		{
@@ -1067,6 +1075,8 @@ public class TextJsonParser implements CookJsonParser, CommentJsonParser
 			}
 			if (ch == '}')
 			{
+				if (!allowEnd)
+					throw unexpected (ch);
 				popState (false);
 				m_event = Event.END_OBJECT;
 				m_lastToken = VALUE;
@@ -1093,7 +1103,16 @@ public class TextJsonParser implements CookJsonParser, CommentJsonParser
 		}
 	}
 
-	private void expectValue () throws IOException
+	/**
+	 * Read the next value, or the end of the array.
+	 *
+	 * @param	allowEnd
+	 *			if an array can end here.  It is true only for the first
+	 *			element of an array.
+	 * @throws	IOException
+	 * 			in case of error.
+	 */
+	private void expectValue (boolean allowEnd) throws IOException
 	{
 		for (;;)
 		{
@@ -1153,6 +1172,8 @@ public class TextJsonParser implements CookJsonParser, CommentJsonParser
 				}
 				case ']':
 				{
+					if (!allowEnd)
+						throw unexpected (ch);
 					popState (true);
 					m_event = Event.END_ARRAY;
 					m_lastToken = VALUE;
@@ -1215,7 +1236,7 @@ public class TextJsonParser implements CookJsonParser, CommentJsonParser
 				if (lastToken == FIELD)
 				{
 					expectColon ();
-					expectValue ();
+					expectValue (false);
 					return m_event;
 				}
 
@@ -1228,7 +1249,7 @@ public class TextJsonParser implements CookJsonParser, CommentJsonParser
 					}
 				}
 
-				expectKeyName ();
+				expectKeyName (lastToken != VALUE);
 				return m_event;
 			}
 			else if (state == ParserState.IN_ARRAY)
@@ -1241,7 +1262,7 @@ public class TextJsonParser implements CookJsonParser, CommentJsonParser
 						return m_event;
 					}
 				}
-				expectValue ();
+				expectValue (m_lastToken != VALUE);
 				return m_event;
 			}
 			else if (state == ParserState.INITIAL)
