@@ -69,6 +69,7 @@ public class BsonGenerator implements CookJsonGenerator
 	private int m_index;
 
 	private boolean m_useDouble;
+	private boolean m_closed;
 
 	/**
 	 * Constructor for BsonGenerator.
@@ -683,6 +684,9 @@ public class BsonGenerator implements CookJsonGenerator
 	@Override
 	public void close ()
 	{
+		if (m_closed)
+			return;
+		m_closed = true;
 		try
 		{
 			flush ();
