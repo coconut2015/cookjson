@@ -216,7 +216,7 @@ public class BsonParser implements CookJsonParser
 				m_value = m_is.getBinary ();
 				return Event.VALUE_STRING;
 			default:
-				throw new JsonParsingException ("Unknown field: " + type, getLocation ());	// 
+				throw new JsonParsingException ("Unknown field: " + type, copyLocation ());	// 
 		}
 	}
 
@@ -288,7 +288,7 @@ public class BsonParser implements CookJsonParser
 		}
 		catch (IOException ex)
 		{
-			throw new JsonParsingException (ex.getMessage (), ex, getLocation ());
+			throw new JsonParsingException (ex.getMessage (), ex, copyLocation ());
 		}
 	}
 
@@ -374,15 +374,25 @@ public class BsonParser implements CookJsonParser
 		return new BigDecimal ((Double)m_value);
 	}
 
-	@Override
-	public JsonLocation getLocation ()
+	/**
+	 * Get a copy of the current location for an exception.  m_location
+	 * changes as we parse, and the location of an exception must not.
+	 *
+	 * @return	a copy of the current location.
+	 */
+	private JsonLocation copyLocation ()
 	{
-		// m_location changes as we parse, so return a copy.
 		JsonLocationImpl location = new JsonLocationImpl ();
 		location.m_lineNumber = m_location.m_lineNumber;
 		location.m_columnNumber = m_location.m_columnNumber;
 		location.m_streamOffset = m_location.m_streamOffset;
 		return location;
+	}
+
+	@Override
+	public JsonLocation getLocation ()
+	{
+		return m_location;
 	}
 
 	@Override
@@ -395,7 +405,7 @@ public class BsonParser implements CookJsonParser
 		}
 		catch (IOException ex)
 		{
-			throw new JsonParsingException (ex.getMessage (), ex, getLocation ());
+			throw new JsonParsingException (ex.getMessage (), ex, copyLocation ());
 		}
 	}
 
