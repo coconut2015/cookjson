@@ -64,6 +64,8 @@ public class UTF8TextJsonParser implements CookJsonParser, CommentJsonParser
 	private final byte[] m_readBuf;
 	private int m_readPos = 0;
 	private int m_readMax = 0;
+	/** the stream offset of m_readBuf[0]. */
+	private long m_readBufOffset;
 
 	private final ArrayList<Boolean> m_states = new ArrayList<Boolean> ();
 	private int m_state = ParserState.INITIAL;
@@ -148,6 +150,83 @@ public class UTF8TextJsonParser implements CookJsonParser, CommentJsonParser
 		return new JsonParsingException ("Parsing error at " + location.toString () + ": unexpected eof.", location);
 	}
 
+	private static String toUnicode (int ch)
+	{
+		String hex = Integer.toHexString (ch);
+		return "\\u" + ("0000".substring (hex.length ())) + hex;
+	}
+
+	/**
+	 * Decode the UTF-8 character that starts with the unexpected byte, which
+	 * was the last byte read.  The rest of the character can be past the
+	 * end of the buffer, so it is read from the input.  This is only done
+	 * for an error, after which the parser is not used.
+	 *
+	 * @param	ch
+	 *			the first byte of the character.
+	 * @return	the character, with each UTF-16 code unit escaped, or null
+	 *			if the bytes are not valid UTF-8.
+	 */
+	private String decodeCharacter (byte ch)
+	{
+		int len;
+		int min;
+		if ((ch & 0xe0) == 0xc0)
+		{
+			len = 2;
+			min = 0x80;
+		}
+		else if ((ch & 0xf0) == 0xe0)
+		{
+			len = 3;
+			min = 0x800;
+		}
+		else if ((ch & 0xf8) == 0xf0)
+		{
+			len = 4;
+			min = 0x10000;
+		}
+		else
+			return null;
+		long pos = m_offset - 1 - m_readBufOffset;
+		if (pos < 0 || pos >= m_readMax || m_readBuf[(int) pos] != ch)
+			return null;
+		byte[] bytes = new byte[len];
+		int n = Math.min (len, m_readMax - (int) pos);
+		System.arraycopy (m_readBuf, (int) pos, bytes, 0, n);
+		try
+		{
+			while (n < len)
+			{
+				int size = m_in.read (bytes, n, len - n);
+				if (size < 0)
+					return null;
+				n += size;
+			}
+		}
+		catch (IOException ex)
+		{
+			return null;
+		}
+		// decode it here rather than with a CharsetDecoder, so that
+		// overlong forms and surrogates are rejected on every JDK.
+		int codePoint = ch & (0x7f >> len);
+		for (int i = 1; i < len; ++i)
+		{
+			if ((bytes[i] & 0xc0) != 0x80)
+				return null;
+			codePoint = (codePoint << 6) | (bytes[i] & 0x3f);
+		}
+		if (codePoint < min || codePoint > Character.MAX_CODE_POINT ||
+			(codePoint >= Character.MIN_SURROGATE && codePoint <= Character.MAX_SURROGATE))
+			return null;
+		char[] chars = Character.toChars (codePoint);
+		StringBuilder builder = new StringBuilder ();
+		for (char c : chars)
+			builder.append (toUnicode (c));
+		return builder.toString ();
+	}
+
 	private JsonParsingException unexpected (byte ch)
 	{
 		String charStr;
@@ -176,10 +255,16 @@ public class UTF8TextJsonParser implements CookJsonParser, CommentJsonParser
 				break;
 			default:
 			{
-				if (ch < ' ' || ch > 127)
+				if (ch < 0)
 				{
-					String hex = Integer.toHexString (ch);
-					charStr = "\\u" + ("0000".substring (hex.length ())) + hex;
+					// a non-ASCII character
+					charStr = decodeCharacter (ch);
+					if (charStr == null)
+						return ioError ("unexpected byte 0x" + Integer.toHexString (ch & 0xff));
+				}
+				else if (ch < ' ')
+				{
+					charStr = toUnicode (ch);
 				}
 				else
 				{
@@ -211,6 +296,8 @@ public class UTF8TextJsonParser implements CookJsonParser, CommentJsonParser
 	{
 		final byte[] readBuf = m_readBuf;
 		m_readPos = 0;
+		if (m_readMax > 0)
+			m_readBufOffset += m_readMax;
 		m_readMax = m_in.read (readBuf, 0, readBuf.length - 1);
 		if (m_readMax <= 0)
 			throw eofError ();
