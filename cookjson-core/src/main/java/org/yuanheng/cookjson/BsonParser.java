@@ -270,7 +270,8 @@ public class BsonParser implements CookJsonParser
 							m_inArray = m_states.get (m_states.size () - 1);
 							m_state = m_inArray ? ParserState.IN_ARRAY : ParserState.IN_OBJECT;
 						}
-						return Event.END_OBJECT;
+						m_event = Event.END_OBJECT;
+						return m_event;
 					}
 //					Debug.debug ("FIELD: " + m_field);
 					m_event = Event.KEY_NAME;
