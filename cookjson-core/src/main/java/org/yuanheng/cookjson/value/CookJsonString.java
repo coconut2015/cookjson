@@ -49,6 +49,20 @@ public class CookJsonString implements JsonString
 		return m_value;
 	}
 
+	/**
+	 * Compare with another JsonString.  {@link CookJsonBinary} is never equal
+	 * to a string, since it has a different hash code.
+	 */
+	@Override
+	public boolean equals (Object obj)
+	{
+		if (this == obj)
+			return true;
+		if (!(obj instanceof JsonString) || obj instanceof CookJsonBinary)
+			return false;
+		return m_value.equals (((JsonString) obj).getString ());
+	}
+
 	@Override
 	public int hashCode ()
 	{
