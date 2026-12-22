@@ -16,8 +16,11 @@
 package org.yuanheng.cookjson.value;
 
 import java.util.HashMap;
+import java.util.Map;
 
 import javax.json.*;
+
+import org.yuanheng.cookjson.Quote;
 
 /**
  * @author	Heng Yuan
@@ -124,4 +127,21 @@ public class CookJsonObject extends HashMap<String, JsonValue> implements JsonOb
 		return get (name).getValueType () == ValueType.NULL;
 	}
 
+	/**
+	 * Gets the JSON text of this object.
+	 *
+	 * @return	the JSON text of this object.
+	 */
+	@Override
+	public String toString ()
+	{
+		StringBuilder buf = new StringBuilder ("{");
+		String separator = "";
+		for (Map.Entry<String, JsonValue> entry : entrySet ())
+		{
+			buf.append (separator).append (Quote.quote (entry.getKey ())).append (": ").append (entry.getValue ());
+			separator = ", ";
+		}
+		return buf.append ('}').toString ();
+	}
 }
