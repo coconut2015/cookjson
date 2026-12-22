@@ -18,7 +18,6 @@ package org.yuanheng.cookjson;
 import java.io.InputStream;
 import java.io.Reader;
 import java.nio.charset.Charset;
-import java.util.Collections;
 import java.util.Map;
 
 import javax.json.JsonReader;
@@ -34,7 +33,7 @@ class JsonReaderFactoryImpl implements JsonReaderFactory
 
 	public JsonReaderFactoryImpl (Map<String, ?> config, ConfigHandler handler)
 	{
-		m_config = config;
+		m_config = handler.getParserConfig (config);
 		m_handler = handler;
 	}
 
@@ -59,6 +58,6 @@ class JsonReaderFactoryImpl implements JsonReaderFactory
 	@Override
 	public Map<String, ?> getConfigInUse ()
 	{
-		return Collections.unmodifiableMap (m_config);
+		return m_config;
 	}
 }

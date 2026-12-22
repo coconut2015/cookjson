@@ -42,6 +42,18 @@ class BsonConfigHandler implements ConfigHandler
 	}
 
 	@Override
+	public Map<String, ?> getParserConfig (Map<String, ?> config)
+	{
+		return Utils.getConfig (config, CookJsonProvider.FORMAT, CookJsonProvider.ROOT_AS_ARRAY, CookJsonProvider.BINARY_FORMAT);
+	}
+
+	@Override
+	public Map<String, ?> getGeneratorConfig (Map<String, ?> config)
+	{
+		return Utils.getConfig (config, CookJsonProvider.FORMAT, CookJsonProvider.USE_DOUBLE);
+	}
+
+	@Override
 	public CookJsonParser createParser (Map<String, ?> config, Reader reader)
 	{
 		throw new JsonException ("Cannot create a BSON parser from a Reader.");

@@ -29,6 +29,24 @@ import javax.json.stream.JsonGenerator;
  */
 interface ConfigHandler
 {
+	/**
+	 * Get the configuration properties used by the parsers.
+	 *
+	 * @param	config
+	 *			the configuration specified by the user.
+	 * @return	a read only map with only the supported properties.
+	 */
+	public Map<String, ?> getParserConfig (Map<String, ?> config);
+
+	/**
+	 * Get the configuration properties used by the generators.
+	 *
+	 * @param	config
+	 *			the configuration specified by the user.
+	 * @return	a read only map with only the supported properties.
+	 */
+	public Map<String, ?> getGeneratorConfig (Map<String, ?> config);
+
 	public CookJsonParser createParser (Map<String, ?> config, Reader reader);
 
 	public CookJsonParser createParser (Map<String, ?> config, InputStream is);
