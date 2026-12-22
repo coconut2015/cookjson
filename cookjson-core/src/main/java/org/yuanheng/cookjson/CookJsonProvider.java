@@ -19,6 +19,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.Reader;
 import java.io.Writer;
+import java.util.Collections;
 import java.util.Map;
 
 import javax.json.*;
@@ -79,6 +80,7 @@ public class CookJsonProvider extends JsonProvider
 	@Override
 	public JsonParserFactory createParserFactory (Map<String, ?> config)
 	{
+		config = notNull (config);
 		return new JsonParserFactoryImpl (config, getHandler (config));
 	}
 
@@ -97,6 +99,7 @@ public class CookJsonProvider extends JsonProvider
 	@Override
 	public JsonGeneratorFactory createGeneratorFactory (Map<String, ?> config)
 	{
+		config = notNull (config);
 		return new JsonGeneratorFactoryImpl (config, getHandler (config));
 	}
 
@@ -127,12 +130,14 @@ public class CookJsonProvider extends JsonProvider
 	@Override
 	public JsonWriterFactory createWriterFactory (Map<String, ?> config)
 	{
+		config = notNull (config);
 		return new JsonWriterFactoryImpl (config, getHandler (config));
 	}
 
 	@Override
 	public JsonReaderFactory createReaderFactory (Map<String, ?> config)
 	{
+		config = notNull (config);
 		return new JsonReaderFactoryImpl (config, getHandler (config));
 	}
 
@@ -151,7 +156,15 @@ public class CookJsonProvider extends JsonProvider
 	@Override
 	public JsonBuilderFactory createBuilderFactory (Map<String, ?> config)
 	{
-		return new JsonBuilderFactoryImpl (config);
+		return new JsonBuilderFactoryImpl (notNull (config));
+	}
+
+	/**
+	 * The configuration of a factory can be null, which is the same as empty.
+	 */
+	private static Map<String, ?> notNull (Map<String, ?> config)
+	{
+		return config == null ? Collections.<String, Object>emptyMap () : config;
 	}
 
 	private ConfigHandler getHandler (Map<String, ?> config)
