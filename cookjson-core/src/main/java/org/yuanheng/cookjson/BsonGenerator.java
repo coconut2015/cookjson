@@ -348,7 +348,7 @@ public class BsonGenerator implements CookJsonGenerator
 				writeObject (m_state == GeneratorState.INITIAL);
 				for (Map.Entry<String, JsonValue> entry : obj.entrySet ())
 				{
-					m_name = entry.getKey ();
+					checkName (entry.getKey ());
 					JsonValue v = entry.getValue ();
 					writeValue (v);
 				}
