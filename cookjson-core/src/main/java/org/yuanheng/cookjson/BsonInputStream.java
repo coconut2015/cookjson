@@ -64,7 +64,7 @@ class BsonInputStream
 		int readPos = m_readPos;
 
 		// see if we have the chars in the buffer
-		if (len <= m_readMax - readPos)
+		if (len <= (m_readMax - readPos))
 		{
 			for (int i = 0; i < len; ++i)
 				b[i] = buf[readPos++];
