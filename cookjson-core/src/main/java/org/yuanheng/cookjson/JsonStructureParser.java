@@ -278,6 +278,16 @@ public class JsonStructureParser implements CookJsonParser
 		// there is no value for key names and the ends of objects / arrays.
 		if (m_value == null)
 			throw new IllegalStateException ();
-		return m_value;
+
+		JsonValue value = m_value;
+		if (m_event == Event.START_ARRAY || m_event == Event.START_OBJECT)
+		{
+			// the whole array / object is used, so move to the end of it as
+			// the other parsers do.
+			pop ();
+			m_value = null;
+			m_event = m_event == Event.START_ARRAY ? Event.END_ARRAY : Event.END_OBJECT;
+		}
+		return value;
 	}
 }
