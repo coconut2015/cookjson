@@ -22,24 +22,59 @@ import org.junit.Assert;
 
 /**
  * Changing a builder after build () does not change the built value.
+ * Like the reference implementation, build () hands the values over and
+ * empties the builder.
  *
  * @author	Heng Yuan
  */
 public class BuilderAfterBuildTest
 {
 	@Test
-	public void testBuilderAfterBuild ()
+	public void testArrayBuilderAfterBuild ()
 	{
 		JsonArrayBuilder ab = new CookJsonProvider ().createArrayBuilder ().add (1);
 		JsonArray array = ab.build ();
 		ab.add (2);
-		Assert.assertEquals (1, array.size ());
-		Assert.assertEquals (2, ab.build ().size ());
+		Assert.assertEquals ("[1]", array.toString ());
+		Assert.assertEquals ("[2]", ab.build ().toString ());
+		Assert.assertEquals ("[]", ab.build ().toString ());
+	}
 
+	@Test
+	public void testObjectBuilderAfterBuild ()
+	{
 		JsonObjectBuilder ob = new CookJsonProvider ().createObjectBuilder ().add ("a", 1);
 		JsonObject obj = ob.build ();
 		ob.add ("b", 2);
 		Assert.assertEquals (1, obj.size ());
-		Assert.assertEquals (2, ob.build ().size ());
+		Assert.assertEquals (1, obj.getInt ("a"));
+		JsonObject obj2 = ob.build ();
+		Assert.assertEquals (1, obj2.size ());
+		Assert.assertEquals (2, obj2.getInt ("b"));
+		Assert.assertEquals (0, ob.build ().size ());
+	}
+
+	@Test
+	public void testNestedBuilder ()
+	{
+		CookJsonProvider provider = new CookJsonProvider ();
+		JsonArrayBuilder inner = provider.createArrayBuilder ().add (1);
+		JsonObject obj = provider.createObjectBuilder ().add ("a", inner).build ();
+		inner.add (2);
+		Assert.assertEquals ("[1]", obj.getJsonArray ("a").toString ());
+	}
+
+	@Test
+	public void testAddToItself ()
+	{
+		JsonArrayBuilder ab = new CookJsonProvider ().createArrayBuilder ().add (1);
+		ab.add (ab);
+		Assert.assertEquals ("[[1]]", ab.build ().toString ());
+
+		JsonObjectBuilder ob = new CookJsonProvider ().createObjectBuilder ().add ("a", 1);
+		ob.add ("b", ob);
+		JsonObject obj = ob.build ();
+		Assert.assertEquals (1, obj.size ());
+		Assert.assertEquals (1, obj.getJsonObject ("b").getInt ("a"));
 	}
 }
