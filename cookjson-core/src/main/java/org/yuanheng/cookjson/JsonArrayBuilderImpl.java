@@ -30,7 +30,7 @@ import org.yuanheng.cookjson.value.*;
  */
 class JsonArrayBuilderImpl implements JsonArrayBuilder
 {
-	private final CookJsonArray m_array = new CookJsonArray ();
+	private CookJsonArray m_array = new CookJsonArray ();
 
 	@Override
 	public JsonArrayBuilder add (JsonValue value)
@@ -98,20 +98,28 @@ class JsonArrayBuilderImpl implements JsonArrayBuilder
 	@Override
 	public JsonArrayBuilder add (JsonObjectBuilder builder)
 	{
-		m_array.add (builder.build ());
+		// build first: builder may be this builder, and build () replaces m_array.
+		JsonValue value = builder.build ();
+		m_array.add (value);
 		return this;
 	}
 
 	@Override
 	public JsonArrayBuilder add (JsonArrayBuilder builder)
 	{
-		m_array.add (builder.build ());
+		// build first: builder may be this builder, and build () replaces m_array.
+		JsonValue value = builder.build ();
+		m_array.add (value);
 		return this;
 	}
 
 	@Override
 	public JsonArray build ()
 	{
-		return m_array;
+		// Hand the array over and start a new one, so that later changes
+		// to this builder do not change the array built.
+		JsonArray array = m_array;
+		m_array = new CookJsonArray ();
+		return array;
 	}
 }
