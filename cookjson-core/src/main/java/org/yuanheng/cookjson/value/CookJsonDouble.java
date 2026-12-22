@@ -103,7 +103,14 @@ public class CookJsonDouble implements JsonNumber
 	public BigDecimal bigDecimalValue ()
 	{
 		if (m_decimal == null)
-			m_decimal = BigDecimal.valueOf (m_value);
+		{
+			BigDecimal decimal = BigDecimal.valueOf (m_value);
+			// Double.toString (), which valueOf uses, does not always give the
+			// shortest number, such as 9.999999999999999E22 for 1e23.  Use
+			// the number in toString () if they are different.
+			BigDecimal text = new BigDecimal (toString ());
+			m_decimal = decimal.compareTo (text) == 0 ? decimal : text;
+		}
 		return m_decimal;
 	}
 
