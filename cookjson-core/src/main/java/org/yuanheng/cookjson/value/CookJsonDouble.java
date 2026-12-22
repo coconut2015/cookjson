@@ -27,6 +27,9 @@ import org.yuanheng.cookjson.DoubleUtils;
  */
 public class CookJsonDouble implements JsonNumber
 {
+	/** up to 2^53, casting a double to long is the same as BigDecimal.longValue () */
+	private final static double MAX_EXACT_LONG = 9007199254740992.0;
+
 	private final double m_value;
 	private BigDecimal m_decimal;
 
@@ -50,6 +53,10 @@ public class CookJsonDouble implements JsonNumber
 	@Override
 	public int intValue ()
 	{
+		// casting gives Integer.MAX_VALUE / MIN_VALUE if it is out of range,
+		// rather than what BigDecimal.intValue () does.
+		if (Math.abs (m_value) > Integer.MAX_VALUE && isFinite ())
+			return bigDecimalValue ().intValue ();
 		return (int) m_value;
 	}
 
@@ -62,6 +69,9 @@ public class CookJsonDouble implements JsonNumber
 	@Override
 	public long longValue ()
 	{
+		// see intValue ()
+		if (Math.abs (m_value) > MAX_EXACT_LONG && isFinite ())
+			return bigDecimalValue ().longValue ();
 		return (long) m_value;
 	}
 
