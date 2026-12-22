@@ -112,6 +112,9 @@ public class ConvertJson
 				case 'd':
 					useDouble = true;
 					break;
+				case 'n':
+					fixBson = false;
+					break;
 				case 'p':
 					pretty = true;
 					break;
