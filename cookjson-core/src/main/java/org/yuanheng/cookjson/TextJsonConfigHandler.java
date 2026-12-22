@@ -115,10 +115,10 @@ class TextJsonConfigHandler implements ConfigHandler
 	{
 		TextJsonGenerator g;
 
-		boolean pretty = false;
+		// The spec says the value can be anything, so only null and false turn
+		// it off.
 		Object obj = config.get (JsonGenerator.PRETTY_PRINTING);
-		if (obj != null)
-			pretty = "true".equals (obj.toString ());
+		boolean pretty = obj != null && !"false".equalsIgnoreCase (obj.toString ());
 		if (pretty)
 			g = new PrettyTextJsonGenerator (writer);
 		else
