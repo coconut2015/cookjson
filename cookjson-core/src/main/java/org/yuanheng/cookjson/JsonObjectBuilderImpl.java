@@ -32,9 +32,26 @@ class JsonObjectBuilderImpl implements JsonObjectBuilder
 {
 	private CookJsonObject m_object = new CookJsonObject ();
 
+	private static void checkName (String name)
+	{
+		if (name == null)
+			throw new NullPointerException ("The name cannot be null.");
+	}
+
+	/**
+	 * Null is not allowed in a JsonObject.  Use addNull (name) for the JSON null.
+	 */
+	private static void checkValue (Object value)
+	{
+		if (value == null)
+			throw new NullPointerException ("The value cannot be null.");
+	}
+
 	@Override
 	public JsonObjectBuilder add (String name, JsonValue value)
 	{
+		checkName (name);
+		checkValue (value);
 		m_object.put (name, value);
 		return this;
 	}
@@ -42,6 +59,8 @@ class JsonObjectBuilderImpl implements JsonObjectBuilder
 	@Override
 	public JsonObjectBuilder add (String name, String value)
 	{
+		checkName (name);
+		checkValue (value);
 		m_object.put (name, new CookJsonString (value));
 		return this;
 	}
@@ -49,6 +68,8 @@ class JsonObjectBuilderImpl implements JsonObjectBuilder
 	@Override
 	public JsonObjectBuilder add (String name, BigInteger value)
 	{
+		checkName (name);
+		checkValue (value);
 		m_object.put (name, new CookJsonBigDecimal (value));
 		return this;
 	}
@@ -56,6 +77,8 @@ class JsonObjectBuilderImpl implements JsonObjectBuilder
 	@Override
 	public JsonObjectBuilder add (String name, BigDecimal value)
 	{
+		checkName (name);
+		checkValue (value);
 		m_object.put (name, new CookJsonBigDecimal (value));
 		return this;
 	}
@@ -63,6 +86,7 @@ class JsonObjectBuilderImpl implements JsonObjectBuilder
 	@Override
 	public JsonObjectBuilder add (String name, int value)
 	{
+		checkName (name);
 		m_object.put (name, new CookJsonInt (value));
 		return this;
 	}
@@ -70,6 +94,7 @@ class JsonObjectBuilderImpl implements JsonObjectBuilder
 	@Override
 	public JsonObjectBuilder add (String name, long value)
 	{
+		checkName (name);
 		m_object.put (name, new CookJsonLong (value));
 		return this;
 	}
@@ -77,6 +102,7 @@ class JsonObjectBuilderImpl implements JsonObjectBuilder
 	@Override
 	public JsonObjectBuilder add (String name, double value)
 	{
+		checkName (name);
 		m_object.put (name, new CookJsonDouble (value));
 		return this;
 	}
@@ -84,6 +110,7 @@ class JsonObjectBuilderImpl implements JsonObjectBuilder
 	@Override
 	public JsonObjectBuilder add (String name, boolean value)
 	{
+		checkName (name);
 		m_object.put (name, value ? JsonValue.TRUE : JsonValue.FALSE);
 		return this;
 	}
@@ -91,6 +118,7 @@ class JsonObjectBuilderImpl implements JsonObjectBuilder
 	@Override
 	public JsonObjectBuilder addNull (String name)
 	{
+		checkName (name);
 		m_object.put (name, JsonValue.NULL);
 		return this;
 	}
@@ -98,6 +126,7 @@ class JsonObjectBuilderImpl implements JsonObjectBuilder
 	@Override
 	public JsonObjectBuilder add (String name, JsonObjectBuilder builder)
 	{
+		checkName (name);
 		// build first: builder may be this builder, and build () replaces m_object.
 		JsonValue value = builder.build ();
 		m_object.put (name, value);
@@ -107,6 +136,7 @@ class JsonObjectBuilderImpl implements JsonObjectBuilder
 	@Override
 	public JsonObjectBuilder add (String name, JsonArrayBuilder builder)
 	{
+		checkName (name);
 		// build first: builder may be this builder, and build () replaces m_object.
 		JsonValue value = builder.build ();
 		m_object.put (name, value);
