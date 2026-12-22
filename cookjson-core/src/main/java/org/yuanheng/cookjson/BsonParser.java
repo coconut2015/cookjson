@@ -51,6 +51,9 @@ import org.yuanheng.cookjson.value.*;
  */
 public class BsonParser implements CookJsonParser
 {
+	/** up to 2^53, casting a double to long is the same as BigDecimal.longValue () */
+	private final static double MAX_EXACT_LONG = 9007199254740992.0;
+
 	private final BsonInputStream m_is;
 
 	private int m_fieldType;
@@ -352,6 +355,14 @@ public class BsonParser implements CookJsonParser
 	{
 		if (m_event != Event.VALUE_NUMBER)
 			throw new IllegalStateException ();
+		if (m_value instanceof Double)
+		{
+			double value = (Double)m_value;
+			// casting gives Integer.MAX_VALUE / MIN_VALUE if it is out of
+			// range, rather than what BigDecimal.intValue () does.
+			if (Math.abs (value) > Integer.MAX_VALUE && !Double.isInfinite (value))
+				return new BigDecimal (getString ()).intValue ();
+		}
 		return ((Number)m_value).intValue ();
 	}
 
@@ -360,6 +371,13 @@ public class BsonParser implements CookJsonParser
 	{
 		if (m_event != Event.VALUE_NUMBER)
 			throw new IllegalStateException ();
+		if (m_value instanceof Double)
+		{
+			double value = (Double)m_value;
+			// see getInt ()
+			if (Math.abs (value) > MAX_EXACT_LONG && !Double.isInfinite (value))
+				return new BigDecimal (getString ()).longValue ();
+		}
 		return ((Number)m_value).longValue ();
 	}
 

@@ -206,7 +206,7 @@ public class BsonParserTest
 			}
 		}
 		p.close ();
-		Assert.assertArrayEquals (new int[]{ 1234, 1942892530, 2147483647, 12345, 1234, 1942892530, 2147483647, 12345, 1 }, ints);
+		Assert.assertArrayEquals (new int[]{ 1234, 1942892530, 1450309632, 12345, 1234, 1942892530, 1450309632, 12345, 1 }, ints);
 	}
 
 	@Test
@@ -224,7 +224,7 @@ public class BsonParserTest
 			}
 		}
 		p.close ();
-		Assert.assertArrayEquals (new long[]{ 1234, 12345678901234L, 9223372036854775807L, 12345, 1234, 12345678901234L, 9223372036854775807L, 12345, 1 }, longs);
+		Assert.assertArrayEquals (new long[]{ 1234, 12345678901234L, 7888426499684038656L, 12345, 1234, 12345678901234L, 7888426499684038656L, 12345, 1 }, longs);
 	}
 
 	@Test
