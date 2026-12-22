@@ -1043,6 +1043,9 @@ public class TextJsonGenerator implements CookJsonGenerator
 		{
 			throw new JsonGenerationException (ex.getMessage (), ex);
 		}
+		// check this last, so that the output is always closed.
+		if (m_state != GeneratorState.END)
+			throw new JsonGenerationException (ErrorMessage.incomplete);
 	}
 
 	@Override

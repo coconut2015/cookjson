@@ -27,4 +27,6 @@ class ErrorMessage
 	public final static String notInObjectContext = "This method is not called within an object context.";
 
 	public final static String notInArrayContext = "This method is not called within an array context.";
+
+	public final static String incomplete = "The generator is closed before the root value is complete.";
 }
