@@ -80,6 +80,8 @@ public class TextJsonGenerator implements CookJsonGenerator
 
 	int m_binaryFormat;
 
+	private boolean m_closed;
+
 	public TextJsonGenerator (OutputStream os)
 	{
 		m_out = new OutputStreamWriter (os, BOM.utf8);
@@ -970,6 +972,9 @@ public class TextJsonGenerator implements CookJsonGenerator
 	@Override
 	public void close ()
 	{
+		if (m_closed)
+			return;
+		m_closed = true;
 		try
 		{
 			flush ();
