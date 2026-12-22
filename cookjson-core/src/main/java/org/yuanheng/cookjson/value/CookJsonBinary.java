@@ -89,6 +89,17 @@ public class CookJsonBinary implements JsonString
 	}
 
 	/**
+	 * Compare the bytes with another CookJsonBinary.  The binary format is
+	 * ignored.
+	 */
+	@Override
+	public boolean equals (Object obj)
+	{
+		return obj instanceof CookJsonBinary &&
+			   Arrays.equals (m_bytes, ((CookJsonBinary) obj).m_bytes);
+	}
+
+	/**
 	 * Gets the hash code of the byte array computed using {@link Arrays#hashCode(byte[])}
 	 *
 	 * @return	the hash code of the byte array computed using {@link Arrays#hashCode(byte[])}
