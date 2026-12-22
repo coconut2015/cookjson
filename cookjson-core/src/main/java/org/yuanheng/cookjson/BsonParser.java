@@ -372,7 +372,8 @@ public class BsonParser implements CookJsonParser
 			return new BigDecimal ((Integer)m_value);
 		if (m_value instanceof Long)
 			return new BigDecimal ((Long)m_value);
-		return new BigDecimal ((Double)m_value);
+		// not new BigDecimal (double), which gives 0.1000000000000000055... for 0.1
+		return new BigDecimal (getString ());
 	}
 
 	/**

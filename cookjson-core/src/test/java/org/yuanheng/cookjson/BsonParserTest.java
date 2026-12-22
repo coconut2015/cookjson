@@ -17,7 +17,6 @@ package org.yuanheng.cookjson;
 
 import java.io.*;
 import java.math.BigDecimal;
-import java.math.BigInteger;
 import java.util.HashMap;
 import java.util.NoSuchElementException;
 
@@ -243,7 +242,7 @@ public class BsonParserTest
 			}
 		}
 		p.close ();
-		BigDecimal d = new BigDecimal (new BigInteger ("1234567890123412345678901234").doubleValue ());
+		BigDecimal d = new BigDecimal ("1.2345678901234123E27");
 		Assert.assertArrayEquals (new BigDecimal[]{ new BigDecimal (1234), new BigDecimal (12345678901234L), d, new BigDecimal (12345.5), new BigDecimal (1234), new BigDecimal (12345678901234L), d, new BigDecimal (12345.5), new BigDecimal (1) }, decimals);
 	}
 
