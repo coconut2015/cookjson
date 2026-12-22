@@ -29,6 +29,8 @@ import javax.json.spi.JsonProvider;
 import org.apache.log4j.BasicConfigurator;
 import org.junit.Assert;
 import org.junit.Test;
+import org.yuanheng.cookjson.value.CookJsonDouble;
+import org.yuanheng.cookjson.value.CookJsonString;
 
 import com.jayway.jsonpath.Configuration;
 import com.jayway.jsonpath.JsonPath;
@@ -121,5 +123,24 @@ public class JsonPathProviderTest
 		JsonValue value = path.read (obj, pathConfig);
 
 		Assert.assertEquals ("[1,3,5,7]", provider.toJson (value));
+	}
+
+	@Test
+	public void testScalarToJson ()
+	{
+		JsonPathProvider provider = new JsonPathProvider ();
+		Configuration pathConfig = Configuration.defaultConfiguration ().jsonProvider (provider);
+		JsonValue value = JsonPath.compile ("$.a").read ("{\"a\":\"x\"}", pathConfig);
+		Assert.assertEquals ("\"x\"", provider.toJson (value));
+		Assert.assertEquals ("\"a\\\"b\"", provider.toJson (new CookJsonString ("a\"b")));
+		Assert.assertEquals ("1.5", provider.toJson (new CookJsonDouble (1.5)));
+		Assert.assertEquals ("null", provider.toJson (JsonValue.NULL));
+	}
+
+	@Test (expected = ClassCastException.class)
+	public void testStringToJson ()
+	{
+		// not a JSON value, same as before.
+		new JsonPathProvider ().toJson ("x");
 	}
 }
