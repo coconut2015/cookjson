@@ -58,7 +58,7 @@ public class Utils
 		bytes[7] = (byte) ((value >> 56) & 0xff);
 	}
 
-	private static void addStructure (CookJsonParser p, JsonStructure struct)
+	private static void addStructure (CookJsonParser p, JsonStructure struct, boolean readOnly)
 	{
 		ArrayList<JsonStructure> structStack = new ArrayList<JsonStructure> ();
 
@@ -74,14 +74,15 @@ public class Utils
 			{
 				case START_ARRAY:
 				{
-					JsonStructure newStruct = new CookJsonArray ();
+					CookJsonArray newStruct = new CookJsonArray ();
+					JsonStructure child = readOnly ? new ReadOnlyJsonArray (newStruct) : newStruct;
 					if (struct instanceof JsonArray)
 					{
-						((JsonArray)struct).add (newStruct);
+						((JsonArray)struct).add (child);
 					}
 					else
 					{
-						((JsonObject)struct).put (name, newStruct);
+						((JsonObject)struct).put (name, child);
 					}
 					struct = newStruct;
 					structStack.add (newStruct);
@@ -90,14 +91,15 @@ public class Utils
 				}
 				case START_OBJECT:
 				{
-					JsonStructure newStruct = new CookJsonObject ();
+					CookJsonObject newStruct = new CookJsonObject ();
+					JsonStructure child = readOnly ? new ReadOnlyJsonObject (newStruct) : newStruct;
 					if (struct instanceof JsonArray)
 					{
-						((JsonArray)struct).add (newStruct);
+						((JsonArray)struct).add (child);
 					}
 					else
 					{
-						((JsonObject)struct).put (name, newStruct);
+						((JsonObject)struct).put (name, child);
 					}
 					struct = newStruct;
 					structStack.add (newStruct);
@@ -166,20 +168,36 @@ public class Utils
 	 */
 	public static JsonStructure getStructure (CookJsonParser p)
 	{
+		return getStructure (p, true);
+	}
+
+	/**
+	 * Construct {@link JsonArray} and {@link JsonObject} from a
+	 * {@link JsonParser}.
+	 *
+	 * @param	p
+	 * 			JSON input parser.
+	 * @param	readOnly
+	 *			if the result, including what is nested in it, is immutable.
+	 *			Otherwise, it is made of CookJsonArray and CookJsonObject.
+	 * @return	constructed JsonArray / JsonObject.
+	 */
+	static JsonStructure getStructure (CookJsonParser p, boolean readOnly)
+	{
 		Event e = p.getEvent ();
 		switch (e)
 		{
 			case START_ARRAY:
 			{
 				CookJsonArray v = new CookJsonArray ();
-				addStructure (p, v);
-				return v;
+				addStructure (p, v, readOnly);
+				return readOnly ? new ReadOnlyJsonArray (v) : v;
 			}
 			case START_OBJECT:
 			{
 				CookJsonObject v = new CookJsonObject ();
-				addStructure (p, v);
-				return v;
+				addStructure (p, v, readOnly);
+				return readOnly ? new ReadOnlyJsonObject (v) : v;
 			}
 			default:
 				throw new IllegalStateException ();

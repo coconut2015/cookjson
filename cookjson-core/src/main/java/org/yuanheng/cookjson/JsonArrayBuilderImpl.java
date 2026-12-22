@@ -118,7 +118,7 @@ class JsonArrayBuilderImpl implements JsonArrayBuilder
 	{
 		// Hand the array over and start a new one, so that later changes
 		// to this builder do not change the array built.
-		JsonArray array = m_array;
+		JsonArray array = new ReadOnlyJsonArray (m_array);
 		m_array = new CookJsonArray ();
 		return array;
 	}

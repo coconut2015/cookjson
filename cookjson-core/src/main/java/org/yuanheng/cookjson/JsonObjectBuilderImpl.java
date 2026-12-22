@@ -118,7 +118,7 @@ class JsonObjectBuilderImpl implements JsonObjectBuilder
 	{
 		// Hand the object over and start a new one, so that later changes
 		// to this builder do not change the object built.
-		JsonObject object = m_object;
+		JsonObject object = new ReadOnlyJsonObject (m_object);
 		m_object = new CookJsonObject ();
 		return object;
 	}

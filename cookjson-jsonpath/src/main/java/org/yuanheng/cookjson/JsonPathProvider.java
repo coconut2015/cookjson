@@ -69,7 +69,8 @@ public class JsonPathProvider extends AbstractJsonProvider
 			Reader r = new StringReader (jsonString);
 			TextJsonParser p = new TextJsonParser (r);
 			p.next ();	// read the very first token to get initiated.
-			JsonValue v = p.getValue ();
+			// JsonPath can edit the document, so it cannot be read only.
+			JsonValue v = Utils.getStructure (p, false);
 			p.close ();
 			return v;
 		}
@@ -86,7 +87,8 @@ public class JsonPathProvider extends AbstractJsonProvider
 		{
 			CookJsonParser p = TextJsonConfigHandler.getJsonParser (is, Charset.forName (charset));
 			p.next ();	// read the very first token to get initiated.
-			JsonValue v = p.getValue ();
+			// JsonPath can edit the document, so it cannot be read only.
+			JsonValue v = Utils.getStructure (p, false);
 			p.close ();
 			return v;
 		}
