@@ -18,7 +18,6 @@ package org.yuanheng.cookjson;
 import java.io.OutputStream;
 import java.io.Writer;
 import java.nio.charset.Charset;
-import java.util.Collections;
 import java.util.Map;
 
 import javax.json.stream.JsonGenerator;
@@ -34,7 +33,7 @@ class JsonGeneratorFactoryImpl implements JsonGeneratorFactory
 
 	public JsonGeneratorFactoryImpl (Map<String, ?> config, ConfigHandler handler)
 	{
-		m_config = config;
+		m_config = handler.getGeneratorConfig (config);
 		m_handler = handler;
 	}
 
@@ -59,6 +58,6 @@ class JsonGeneratorFactoryImpl implements JsonGeneratorFactory
 	@Override
 	public Map<String, ?> getConfigInUse ()
 	{
-		return Collections.unmodifiableMap (m_config);
+		return m_config;
 	}
 }

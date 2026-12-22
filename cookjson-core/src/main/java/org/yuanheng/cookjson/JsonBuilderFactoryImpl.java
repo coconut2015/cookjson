@@ -27,11 +27,9 @@ import javax.json.JsonObjectBuilder;
  */
 class JsonBuilderFactoryImpl implements JsonBuilderFactory
 {
-	private final Map<String, ?> m_config;
-
 	public JsonBuilderFactoryImpl (Map<String, ?> config)
 	{
-		m_config = config;
+		// there are no properties for the builders.
 	}
 
 	@Override
@@ -49,6 +47,6 @@ class JsonBuilderFactoryImpl implements JsonBuilderFactory
 	@Override
 	public Map<String, ?> getConfigInUse ()
 	{
-		return Collections.unmodifiableMap (m_config);
+		return Collections.<String, Object>emptyMap ();
 	}
 }

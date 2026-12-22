@@ -20,6 +20,9 @@ import java.io.FileInputStream;
 import java.io.InputStreamReader;
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.NoSuchElementException;
 
 import javax.json.JsonArray;
@@ -38,6 +41,26 @@ import org.yuanheng.cookjson.value.*;
  */
 public class Utils
 {
+	/**
+	 * Get the supported properties of a configuration.
+	 *
+	 * @param	config
+	 *			the configuration specified by the user.
+	 * @param	names
+	 *			the names of the supported properties.
+	 * @return	a read only map with only the supported properties.
+	 */
+	static Map<String, ?> getConfig (Map<String, ?> config, String... names)
+	{
+		HashMap<String, Object> map = new HashMap<String, Object> ();
+		for (String name : names)
+		{
+			if (config.containsKey (name))
+				map.put (name, config.get (name));
+		}
+		return Collections.unmodifiableMap (map);
+	}
+
 	static void setInt (byte[] bytes, int value)
 	{
 		bytes[0] = (byte) (value & 0xff);

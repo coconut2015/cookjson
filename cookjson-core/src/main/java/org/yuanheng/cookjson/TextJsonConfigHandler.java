@@ -65,6 +65,18 @@ class TextJsonConfigHandler implements ConfigHandler
 	{
 	}
 
+	@Override
+	public Map<String, ?> getParserConfig (Map<String, ?> config)
+	{
+		return Utils.getConfig (config, CookJsonProvider.FORMAT, CookJsonProvider.COMMENT);
+	}
+
+	@Override
+	public Map<String, ?> getGeneratorConfig (Map<String, ?> config)
+	{
+		return Utils.getConfig (config, CookJsonProvider.FORMAT, CookJsonProvider.BINARY_FORMAT, JsonGenerator.PRETTY_PRINTING);
+	}
+
 	private void configure (Map<String, ?> config, CookJsonParser p)
 	{
 		boolean allowComments = false;
