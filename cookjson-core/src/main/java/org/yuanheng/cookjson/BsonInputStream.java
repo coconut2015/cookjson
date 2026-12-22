@@ -64,7 +64,7 @@ class BsonInputStream
 		int readPos = m_readPos;
 
 		// see if we have the chars in the buffer
-		if (readPos + len < m_readMax)
+		if (len <= (m_readMax - readPos))
 		{
 			for (int i = 0; i < len; ++i)
 				b[i] = buf[readPos++];
@@ -87,7 +87,7 @@ class BsonInputStream
 		{
 			readSize = is.read (b, off, len);
 			if (readSize < 0)
-				throw new EOFException ();
+				throw new EOFException ("Offset " + m_location + ": unexpected eof.");
 			off += readSize;
 			len -= readSize;
 		}
@@ -179,6 +179,9 @@ loop:
 	public String getStringValue () throws IOException
 	{
 		int size = readInt ();
+		// the size includes the terminating null.
+		if (size < 1)
+			throw new IOException ("Offset " + m_location + ": invalid string size " + size + ".");
 		byte[] bytes = new byte[size];
 		readFully (bytes);
 		return new String (bytes, 0, size - 1, BOM.utf8);
@@ -187,6 +190,8 @@ loop:
 	public byte[] getBinary () throws IOException
 	{
 		int size = readInt ();
+		if (size < 0)
+			throw new IOException ("Offset " + m_location + ": invalid binary size " + size + ".");
 		read ();	// binary subtype
 		byte[] bytes = new byte[size];
 		readFully (bytes);

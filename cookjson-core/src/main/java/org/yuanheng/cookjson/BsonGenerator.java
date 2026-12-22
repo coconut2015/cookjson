@@ -27,6 +27,7 @@ import javax.json.stream.JsonGenerationException;
 import javax.json.stream.JsonGenerator;
 
 import org.yuanheng.cookjson.value.CookJsonBinary;
+import org.yuanheng.cookjson.value.CookJsonDouble;
 
 /**
  * A simple implementation of JsonGenerator that generates
@@ -69,6 +70,7 @@ public class BsonGenerator implements CookJsonGenerator
 	private int m_index;
 
 	private boolean m_useDouble;
+	private boolean m_closed;
 
 	/**
 	 * Constructor for BsonGenerator.
@@ -347,7 +349,7 @@ public class BsonGenerator implements CookJsonGenerator
 				writeObject (m_state == GeneratorState.INITIAL);
 				for (Map.Entry<String, JsonValue> entry : obj.entrySet ())
 				{
-					m_name = entry.getKey ();
+					checkName (entry.getKey ());
 					JsonValue v = entry.getValue ();
 					writeValue (v);
 				}
@@ -359,6 +361,8 @@ public class BsonGenerator implements CookJsonGenerator
 			case NUMBER:
 			{
 				JsonNumber number = (JsonNumber)value;
+				if (number instanceof CookJsonDouble)
+					return writeValue (number.doubleValue ());
 				if (number.isIntegral ())
 				{
 					// try write the number in int / long first and see it
@@ -696,6 +700,9 @@ public class BsonGenerator implements CookJsonGenerator
 	@Override
 	public void close ()
 	{
+		if (m_closed)
+			return;
+		m_closed = true;
 		try
 		{
 			flush ();

@@ -50,6 +50,8 @@ import java.math.BigInteger;
 public class DoubleUtils
 {
 	private final static int dblMantDig = 53;
+	/** The exponent of the smallest subnormal number. */
+	private final static int minExp = -1074;
 	private final static BigInteger[] bp5a = new BigInteger[326];
 
 	private static final long lp5[] =
@@ -110,6 +112,10 @@ public class DoubleUtils
 		int maxpow = bp5a.length - 1;
 		BigInteger scl = (-point <= maxpow) ? bp5 (-point) : bp5 (maxpow).multiply (bp5 (-point - maxpow));
 		int bex = mant.bitLength () - scl.bitLength () - dblMantDig;
+		// Subnormal numbers have fewer bits.  Round to those bits right away,
+		// since rounding twice can give a different result.
+		if (bex + point < minExp)
+			bex = minExp - point;
 		BigInteger num = mant.shiftLeft (-bex);
 		long quo = rq (num, scl);
 		if (64 - Long.numberOfLeadingZeros (quo) > dblMantDig)
@@ -152,18 +158,24 @@ public class DoubleUtils
 		{
 			BigInteger num = mant.shiftLeft (e2 - point);
 			lquo = rq (num, bp5 (point));
-			if (metd (lquo, point) != f)
-				lquo = rq (num.shiftLeft (1), bp5 (--point));
+			// powers of 2 can need more than one additional digit.
+			while (metd (lquo, point) != f)
+			{
+				num = num.shiftLeft (1);
+				lquo = rq (num, bp5 (--point));
+			}
 		}
 		else
 		{
 			BigInteger num = mant.multiply (bp5 (-point));
 			BigInteger den = BigInteger.ONE.shiftLeft (point - e2);
 			lquo = rq (num, den);
-			if (metd (lquo, point) != f)
+			// powers of 2 can need more than one additional digit.
+			while (metd (lquo, point) != f)
 			{
 				point--;
-				lquo = rq (num.multiply (BigInteger.TEN), den);
+				num = num.multiply (BigInteger.TEN);
+				lquo = rq (num, den);
 			}
 		}
 		String sman = Long.toString (lquo);

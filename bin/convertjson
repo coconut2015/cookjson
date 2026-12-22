@@ -1,4 +1,4 @@
 #!/bin/bash
-COOKJSON_HOME=`dirname $0`
-COOKJSON_HOME=${COOKJSON_HOME}/..
-java -jar ${COOKJSON_HOME}/cookjson-utils/target/cookjson-utils-1.0.jar $@
+COOKJSON_HOME=`dirname "$0"`/..
+JAR=`ls "${COOKJSON_HOME}"/cookjson-utils/target/cookjson-utils-*.jar 2>/dev/null | grep -v -e '-sources.jar$' -e '-javadoc.jar$' | tail -1`
+exec java -jar "${JAR}" "$@"

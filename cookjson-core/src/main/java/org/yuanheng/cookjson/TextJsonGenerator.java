@@ -25,6 +25,7 @@ import java.util.ArrayList;
 import java.util.Map;
 
 import javax.json.JsonArray;
+import javax.json.JsonNumber;
 import javax.json.JsonObject;
 import javax.json.JsonString;
 import javax.json.JsonValue;
@@ -32,6 +33,7 @@ import javax.json.stream.JsonGenerationException;
 import javax.json.stream.JsonGenerator;
 
 import org.yuanheng.cookjson.value.CookJsonBinary;
+import org.yuanheng.cookjson.value.CookJsonDouble;
 
 /**
  * This is a straightforward implementation of text based JSON output in
@@ -79,6 +81,8 @@ public class TextJsonGenerator implements CookJsonGenerator
 	final char[] m_valueBuffer = new char[m_valueLen];
 
 	int m_binaryFormat;
+
+	private boolean m_closed;
 
 	public TextJsonGenerator (OutputStream os)
 	{
@@ -406,6 +410,42 @@ public class TextJsonGenerator implements CookJsonGenerator
 		w (buf, pos, m_valueLen - pos);
 	}
 
+	/**
+	 * JSON has no representation for NaN and infinity.
+	 *
+	 * @param	value
+	 *			the value to check.
+	 * @throws	NumberFormatException
+	 *			if the value is NaN or infinity.
+	 */
+	private static void checkDouble (double value)
+	{
+		if (Double.isNaN (value) || Double.isInfinite (value))
+			throw new NumberFormatException (value + " cannot be written as a JSON number.");
+	}
+
+	/**
+	 * Check a value before anything is written for it, so that a rejected
+	 * value leaves the output unchanged.
+	 *
+	 * @param	value
+	 *			the value to check.
+	 * @throws	NumberFormatException
+	 *			if the value is NaN or infinity.
+	 */
+	private static void checkValue (JsonValue value)
+	{
+		if (value instanceof CookJsonDouble)
+			checkDouble (((CookJsonDouble) value).doubleValue ());
+	}
+
+	void writeNumber (JsonNumber value) throws IOException
+	{
+		if (value instanceof CookJsonDouble)
+			checkDouble (value.doubleValue ());
+		w (value.toString ());
+	}
+
 	JsonGenerator writeValue (JsonValue value) throws IOException
 	{
 		switch (value.getValueType ())
@@ -446,7 +486,7 @@ public class TextJsonGenerator implements CookJsonGenerator
 			}
 			case NUMBER:
 			{
-				w (value.toString ());
+				writeNumber ((JsonNumber) value);
 				break;
 			}
 			case STRING:
@@ -570,6 +610,7 @@ public class TextJsonGenerator implements CookJsonGenerator
 //		assert Debug.debug ("WRITE: JsonValue");
 		if (m_state != GeneratorState.IN_OBJECT)
 			throw new JsonGenerationException (ErrorMessage.notInObjectContext);
+		checkValue (value);
 		try
 		{
 			writeName (name);
@@ -706,6 +747,7 @@ public class TextJsonGenerator implements CookJsonGenerator
 //		assert Debug.debug ("WRITE: VALUE_NUMBER: (double)" + value);
 		if (m_state != GeneratorState.IN_OBJECT)
 			throw new JsonGenerationException (ErrorMessage.notInObjectContext);
+		checkDouble (value);
 		try
 		{
 			writeName (name);
@@ -804,10 +846,15 @@ public class TextJsonGenerator implements CookJsonGenerator
 			else
 				throw notInArrayError ();
 		}
+		checkValue (value);
 		try
 		{
 			writeComma ();
-			return writeValue (value);
+			writeValue (value);
+			// only one root value is allowed.
+			if (m_state == GeneratorState.INITIAL)
+				m_state = GeneratorState.END;
+			return this;
 		}
 		catch (IOException ex)
 		{
@@ -932,6 +979,7 @@ public class TextJsonGenerator implements CookJsonGenerator
 //		assert Debug.debug ("WRITE: VALUE_NUMBER: (double)" + value);
 		if (m_state != GeneratorState.IN_ARRAY)
 			throw notInArrayError ();
+		checkDouble (value);
 		try
 		{
 			writeComma ();
@@ -983,6 +1031,9 @@ public class TextJsonGenerator implements CookJsonGenerator
 	@Override
 	public void close ()
 	{
+		if (m_closed)
+			return;
+		m_closed = true;
 		try
 		{
 			flush ();

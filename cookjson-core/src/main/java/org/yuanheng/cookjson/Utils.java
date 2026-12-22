@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.NoSuchElementException;
 
 import javax.json.JsonArray;
+import javax.json.JsonNumber;
 import javax.json.JsonObject;
 import javax.json.JsonStructure;
 import javax.json.JsonValue;
@@ -288,9 +289,31 @@ public class Utils
 					}
 					case VALUE_NUMBER:
 					{
-						BigDecimal value = p.getBigDecimal ();
+						boolean integral = p.isIntegralNumber ();
+						BigDecimal value;
+						if (p2 != null && !integral)
+						{
+							JsonNumber number = (JsonNumber) p2.getValue ();
+							if (number instanceof CookJsonDouble)
+							{
+								// keep doubles from BSON as they are
+								if (name == null)
+								{
+									g.write (number.doubleValue ());
+								}
+								else
+								{
+									g.write (name, number.doubleValue ());
+									name = null;
+								}
+								break;
+							}
+							value = number.bigDecimalValue ();
+						}
+						else
+							value = p.getBigDecimal ();
 //						assert Debug.debug ("READ: " + e + " = " + value);
-						if (p.isIntegralNumber ())
+						if (integral)
 						{
 							try
 							{

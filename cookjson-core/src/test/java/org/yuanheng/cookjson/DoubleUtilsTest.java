@@ -15,6 +15,8 @@
  */
 package org.yuanheng.cookjson;
 
+import java.util.Random;
+
 import org.junit.Assert;
 import org.junit.Test;
 
@@ -66,5 +68,59 @@ public class DoubleUtilsTest
 		// it should be noted that 5e-324 is the same as 4.9e-324 in binary
 		// representation
 		Assert.assertEquals ("5e-324", DoubleUtils.toString (Double.MIN_VALUE));
+	}
+
+	/**
+	 * Some powers of 2 need two more digits than the first estimate.
+	 */
+	@Test
+	public void testPowersOfTwo ()
+	{
+		Assert.assertEquals ("5.9604644775390625e-8", DoubleUtils.toString (Math.scalb (1.0, -24)));
+		Assert.assertEquals ("6.1897001964269014e26", DoubleUtils.toString (Math.scalb (1.0, 89)));
+		Assert.assertEquals ("-5.9604644775390625e-8", DoubleUtils.toString (-Math.scalb (1.0, -24)));
+	}
+
+	/**
+	 * Subnormal numbers have fewer bits, and must be rounded to them once.
+	 */
+	@Test
+	public void testSubnormal ()
+	{
+		Assert.assertEquals ("1.1125369292536007e-308", DoubleUtils.toString (Math.scalb (1.0, -1023)));
+		Assert.assertEquals ("1.5463105755125994e-308", DoubleUtils.toString (1.5463105755125994e-308));
+		Assert.assertEquals ("-1.5463105755125994e-308", DoubleUtils.toString (-1.5463105755125994e-308));
+	}
+
+	private static void assertRoundTrip (double value)
+	{
+		String str = DoubleUtils.toString (value);
+		Assert.assertEquals (str, value, Double.parseDouble (str), 0);
+	}
+
+	/**
+	 * The string of a double is parsed back to the same double.
+	 */
+	@Test
+	public void testRoundTrip ()
+	{
+		// all the powers of 2, and the values next to them
+		for (long e = 0; e < 2047; ++e)
+		{
+			long bits = e << 52;
+			assertRoundTrip (Double.longBitsToDouble (bits));
+			assertRoundTrip (Double.longBitsToDouble (bits + 1));
+			if (bits > 0)
+				assertRoundTrip (Double.longBitsToDouble (bits - 1));
+		}
+		Random random = new Random (1);
+		for (int i = 0; i < 100000; ++i)
+		{
+			// subnormal values
+			assertRoundTrip (Double.longBitsToDouble (random.nextLong () >>> 12));
+			double value = Double.longBitsToDouble (random.nextLong ());
+			if (!Double.isNaN (value) && !Double.isInfinite (value))
+				assertRoundTrip (value);
+		}
 	}
 }

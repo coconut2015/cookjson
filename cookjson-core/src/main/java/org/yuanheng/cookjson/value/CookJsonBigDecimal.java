@@ -98,6 +98,12 @@ public class CookJsonBigDecimal implements JsonNumber
 	}
 
 	@Override
+	public boolean equals (Object obj)
+	{
+		return CookJsonDouble.equals (this, obj);
+	}
+
+	@Override
 	public int hashCode ()
 	{
 		return bigDecimalValue ().hashCode ();

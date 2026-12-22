@@ -97,9 +97,41 @@ public class CookJsonDouble implements JsonNumber
 		return m_decimal;
 	}
 
+	private boolean isFinite ()
+	{
+		return !Double.isNaN (m_value) && !Double.isInfinite (m_value);
+	}
+
+	/**
+	 * Compare two numbers as specified by {@link JsonNumber#equals(Object)}.
+	 * NaN and infinity, which have no BigDecimal value, are only equal to
+	 * themselves.
+	 */
+	static boolean equals (JsonNumber number, Object obj)
+	{
+		if (number == obj)
+			return true;
+		if (!(obj instanceof JsonNumber))
+			return false;
+		JsonNumber other = (JsonNumber) obj;
+		if ((number instanceof CookJsonDouble && !((CookJsonDouble) number).isFinite ()) ||
+			(other instanceof CookJsonDouble && !((CookJsonDouble) other).isFinite ()))
+			return Double.compare (number.doubleValue (), other.doubleValue ()) == 0 &&
+				   number.getClass () == other.getClass ();
+		return number.bigDecimalValue ().equals (other.bigDecimalValue ());
+	}
+
+	@Override
+	public boolean equals (Object obj)
+	{
+		return equals (this, obj);
+	}
+
 	@Override
 	public int hashCode ()
 	{
+		if (!isFinite ())
+			return Double.valueOf (m_value).hashCode ();
 		return bigDecimalValue ().hashCode ();
 	}
 

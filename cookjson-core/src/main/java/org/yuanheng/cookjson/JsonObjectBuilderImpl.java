@@ -30,7 +30,7 @@ import org.yuanheng.cookjson.value.*;
  */
 class JsonObjectBuilderImpl implements JsonObjectBuilder
 {
-	private final CookJsonObject m_object = new CookJsonObject ();
+	private CookJsonObject m_object = new CookJsonObject ();
 
 	@Override
 	public JsonObjectBuilder add (String name, JsonValue value)
@@ -98,21 +98,29 @@ class JsonObjectBuilderImpl implements JsonObjectBuilder
 	@Override
 	public JsonObjectBuilder add (String name, JsonObjectBuilder builder)
 	{
-		m_object.put (name, builder.build ());
+		// build first: builder may be this builder, and build () replaces m_object.
+		JsonValue value = builder.build ();
+		m_object.put (name, value);
 		return this;
 	}
 
 	@Override
 	public JsonObjectBuilder add (String name, JsonArrayBuilder builder)
 	{
-		m_object.put (name, builder.build ());
+		// build first: builder may be this builder, and build () replaces m_object.
+		JsonValue value = builder.build ();
+		m_object.put (name, value);
 		return this;
 	}
 
 	@Override
 	public JsonObject build ()
 	{
-		return m_object;
+		// Hand the object over and start a new one, so that later changes
+		// to this builder do not change the object built.
+		JsonObject object = m_object;
+		m_object = new CookJsonObject ();
+		return object;
 	}
 
 }
