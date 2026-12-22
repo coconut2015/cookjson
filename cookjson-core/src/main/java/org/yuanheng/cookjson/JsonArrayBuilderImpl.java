@@ -32,9 +32,19 @@ class JsonArrayBuilderImpl implements JsonArrayBuilder
 {
 	private CookJsonArray m_array = new CookJsonArray ();
 
+	/**
+	 * Null is not allowed in a JsonArray.  Use addNull () for the JSON null.
+	 */
+	private static void checkValue (Object value)
+	{
+		if (value == null)
+			throw new NullPointerException ("The value cannot be null.");
+	}
+
 	@Override
 	public JsonArrayBuilder add (JsonValue value)
 	{
+		checkValue (value);
 		m_array.add (value);
 		return this;
 	}
@@ -42,6 +52,7 @@ class JsonArrayBuilderImpl implements JsonArrayBuilder
 	@Override
 	public JsonArrayBuilder add (String value)
 	{
+		checkValue (value);
 		m_array.add (new CookJsonString (value));
 		return this;
 	}
@@ -49,6 +60,7 @@ class JsonArrayBuilderImpl implements JsonArrayBuilder
 	@Override
 	public JsonArrayBuilder add (BigDecimal value)
 	{
+		checkValue (value);
 		m_array.add (new CookJsonBigDecimal (value));
 		return this;
 	}
@@ -56,6 +68,7 @@ class JsonArrayBuilderImpl implements JsonArrayBuilder
 	@Override
 	public JsonArrayBuilder add (BigInteger value)
 	{
+		checkValue (value);
 		m_array.add (new CookJsonBigDecimal (value));
 		return this;
 	}
