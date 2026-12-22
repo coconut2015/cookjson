@@ -19,15 +19,17 @@ import java.io.InputStream;
 import java.io.Reader;
 import java.io.StringReader;
 import java.io.StringWriter;
+import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.nio.charset.Charset;
 import java.nio.charset.UnsupportedCharsetException;
+import java.util.Map;
 
 import javax.json.JsonException;
 import javax.json.JsonStructure;
 import javax.json.JsonValue;
 
-import org.yuanheng.cookjson.value.CookJsonArray;
-import org.yuanheng.cookjson.value.CookJsonObject;
+import org.yuanheng.cookjson.value.*;
 
 import com.jayway.jsonpath.InvalidJsonException;
 import com.jayway.jsonpath.spi.json.AbstractJsonProvider;
@@ -39,10 +41,18 @@ import com.jayway.jsonpath.spi.json.AbstractJsonProvider;
  */
 public class JsonPathProvider extends AbstractJsonProvider
 {
+	/**
+	 * An array created by JsonPath for its results, rather than one in a document.
+	 */
+	private static class ResultArray extends CookJsonArray
+	{
+		private static final long serialVersionUID = 1L;
+	}
+
 	@Override
 	public Object createArray ()
 	{
-		return new CookJsonArray ();
+		return new ResultArray ();
 	}
 
 	@Override
@@ -95,6 +105,8 @@ public class JsonPathProvider extends AbstractJsonProvider
 	{
 		StringWriter writer = new StringWriter ();
 		TextJsonGenerator g = new TextJsonGenerator (writer);
+		if (obj instanceof ResultArray)
+			obj = toJsonValue (obj);
 		if (obj instanceof JsonValue && !(obj instanceof JsonStructure))
 		{
 			// the generator only accepts an array or object as the root
@@ -109,5 +121,74 @@ public class JsonPathProvider extends AbstractJsonProvider
 		g.write ((JsonValue) obj);
 		g.close ();
 		return writer.toString ();
+	}
+
+	@Override
+	public void setArrayIndex (Object array, int index, Object newValue)
+	{
+		// JsonPath also keeps the paths found in an array it creates, and
+		// needs the same String back.  Only convert for a document.
+		if (!(array instanceof ResultArray))
+			newValue = toJsonValue (newValue);
+		super.setArrayIndex (array, index, newValue);
+	}
+
+	@Override
+	public void setProperty (Object obj, Object key, Object value)
+	{
+		super.setProperty (obj, key, toJsonValue (value));
+	}
+
+	/**
+	 * Convert a value given to JsonPath, such as in DocumentContext.set, to
+	 * the JsonValue that JsonArray and JsonObject require.
+	 *
+	 * @param	obj
+	 *			the value to convert.
+	 * @return	the JsonValue.
+	 * @throws	IllegalArgumentException
+	 *			if there is no JSON value for the object.
+	 */
+	private static JsonValue toJsonValue (Object obj)
+	{
+		if (obj == null)
+			return JsonValue.NULL;
+		// a ResultArray can have values that are not JsonValue.
+		if (obj instanceof JsonValue && !(obj instanceof ResultArray))
+			return (JsonValue) obj;
+		if (obj instanceof CharSequence || obj instanceof Character)
+			return new CookJsonString (obj.toString ());
+		if (obj instanceof Boolean)
+			return ((Boolean) obj) ? JsonValue.TRUE : JsonValue.FALSE;
+		if (obj instanceof Integer || obj instanceof Short || obj instanceof Byte)
+			return new CookJsonInt (((Number) obj).intValue ());
+		if (obj instanceof Long)
+			return new CookJsonLong ((Long) obj);
+		if (obj instanceof Double)
+			return new CookJsonDouble ((Double) obj);
+		if (obj instanceof Float)
+			// go through the string, so that 1.1f is 1.1 rather than 1.100000023841858
+			return new CookJsonDouble (Double.parseDouble (obj.toString ()));
+		if (obj instanceof BigDecimal)
+			return new CookJsonBigDecimal ((BigDecimal) obj);
+		if (obj instanceof BigInteger)
+			return new CookJsonBigDecimal ((BigInteger) obj);
+		if (obj instanceof byte[])
+			return new CookJsonBinary ((byte[]) obj);
+		if (obj instanceof Map)
+		{
+			CookJsonObject map = new CookJsonObject ();
+			for (Map.Entry<?, ?> entry : ((Map<?, ?>) obj).entrySet ())
+				map.put (entry.getKey ().toString (), toJsonValue (entry.getValue ()));
+			return map;
+		}
+		if (obj instanceof Iterable)
+		{
+			CookJsonArray array = new CookJsonArray ();
+			for (Object o : (Iterable<?>) obj)
+				array.add (toJsonValue (o));
+			return array;
+		}
+		throw new IllegalArgumentException ("Cannot convert " + obj.getClass ().getName () + " to a JSON value.");
 	}
 }
