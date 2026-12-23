@@ -35,7 +35,8 @@ public interface CookJsonParser extends javax.json.stream.JsonParser
 	 * <p>
 	 * In case of START_OBJECT and START_ARRAY, JsonObject and JsonArray
 	 * objects are returned.  This feature is to allow the mixing of
-	 * streaming and model based APIs.
+	 * streaming and model based APIs.  The parser is then at the matching
+	 * END_OBJECT or END_ARRAY.
 	 *
 	 * @return	the JsonValue associated with the current event.
 	 */
