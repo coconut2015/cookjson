@@ -23,9 +23,12 @@ import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.nio.charset.Charset;
 import java.nio.charset.UnsupportedCharsetException;
+import java.util.ArrayList;
 import java.util.Map;
 
 import javax.json.JsonException;
+import javax.json.JsonNumber;
+import javax.json.JsonString;
 import javax.json.JsonStructure;
 import javax.json.JsonValue;
 
@@ -125,12 +128,64 @@ public class JsonPathProvider extends AbstractJsonProvider
 		return writer.toString ();
 	}
 
+	/**
+	 * Get the Java value of a JsonValue.  JsonPath needs it to compare values
+	 * in a filter.
+	 */
+	@Override
+	public Object unwrap (Object obj)
+	{
+		if (!(obj instanceof JsonValue))
+			return obj;
+		switch (((JsonValue) obj).getValueType ())
+		{
+			case NULL:
+				return null;
+			case TRUE:
+				return Boolean.TRUE;
+			case FALSE:
+				return Boolean.FALSE;
+			case STRING:
+				return ((JsonString) obj).getString ();
+			case NUMBER:
+			{
+				// keep the type, since the result of a function also comes
+				// here, such as the Integer from length ().
+				JsonNumber number = (JsonNumber) obj;
+				if (number instanceof CookJsonInt)
+					return number.intValue ();
+				if (number instanceof CookJsonLong)
+					return number.longValue ();
+				if (number instanceof CookJsonDouble)
+					return number.doubleValue ();
+				return number.bigDecimalValue ();
+			}
+			default:
+				return obj;
+		}
+	}
+
+	/**
+	 * JsonPath functions, such as sum (), only use the values that are Number.
+	 * <p>
+	 * Strings are not unwrapped, since a filter puts the values from here in
+	 * its result, where a String cannot be told from a path.
+	 */
+	@Override
+	public Iterable<?> toIterable (Object obj)
+	{
+		ArrayList<Object> list = new ArrayList<Object> ();
+		for (Object value : super.toIterable (obj))
+			list.add (value instanceof JsonString ? value : unwrap (value));
+		return list;
+	}
+
 	@Override
 	public void setArrayIndex (Object array, int index, Object newValue)
 	{
 		// JsonPath also keeps the paths found in an array it creates, and
-		// needs the same String back.  Only convert for a document.
-		if (!(array instanceof ResultArray))
+		// needs the same String back.
+		if (!(array instanceof ResultArray && newValue instanceof String))
 			newValue = toJsonValue (newValue);
 		super.setArrayIndex (array, index, newValue);
 	}
