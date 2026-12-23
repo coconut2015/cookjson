@@ -1087,8 +1087,9 @@ public class TextJsonGenerator implements CookJsonGenerator
 	}
 
 	/**
-	 * Check if key name is escaped.
-	 * @return	true if key name is escaped.  false otherwise.
+	 * Check if the key names given are already quoted and escaped.
+	 * @return	true if key names are written as is.  false if they are quoted
+	 *			and escaped by this generator.
 	 */
 	public boolean isKeyNameEscaped ()
 	{
@@ -1096,15 +1097,17 @@ public class TextJsonGenerator implements CookJsonGenerator
 	}
 
 	/**
-	 * By default, key name is escaped.  However, if you know the name
-	 * is safe (or pre-escaped), you can avoid having them escaped.
+	 * By default, key names are quoted and escaped.  However, if the names
+	 * are already quoted and escaped, such as by {@link Quote#quote(String)},
+	 * you can avoid having it done again.
 	 * <p>
 	 * This is useful in certain situations where the same key names
 	 * were repeatedly used.  Such as exporting data to JSON from
 	 * JDBC ResultSet.
 	 *
 	 * @param	b
-	 *			true if the key name should be escaped.  false otherwise.
+	 *			true if the key names are already quoted and escaped, and
+	 *			should be written as is.  false otherwise.
 	 */
 	public void setKeyNameEscaped (boolean b)
 	{
