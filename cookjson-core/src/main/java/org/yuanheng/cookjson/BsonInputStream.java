@@ -19,8 +19,6 @@ import java.io.EOFException;
 import java.io.IOException;
 import java.io.InputStream;
 
-import javax.json.JsonException;
-
 /**
  * @author	Heng Yuan
  */
@@ -45,12 +43,7 @@ class BsonInputStream
 		m_readPos = 0;
 		m_readMax = m_is.read (m_buffer);
 		if (m_readMax <= 0)
-			ioError ("unexpected eof.");
-	}
-
-	private void ioError (String msg)
-	{
-		throw new JsonException ("Offset " + m_location + ": " + msg);
+			throw new EOFException ("Offset " + m_location + ": unexpected eof.");
 	}
 
 	public void readFully (byte[] b) throws IOException
