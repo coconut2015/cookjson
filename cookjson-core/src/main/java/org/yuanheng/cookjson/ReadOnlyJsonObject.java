@@ -51,6 +51,22 @@ class ReadOnlyJsonObject extends AbstractMap<String, JsonValue> implements JsonO
 		return Collections.<String, JsonValue>unmodifiableMap (m_object).entrySet ();
 	}
 
+	/**
+	 * Get the entries of an object without the protection against changes, which
+	 * makes going through them slower.  The entries must not be changed or
+	 * given to the user.
+	 *
+	 * @param	object
+	 *			any JsonObject
+	 * @return	the entries of the object
+	 */
+	static Set<Map.Entry<String, JsonValue>> getEntries (JsonObject object)
+	{
+		if (object instanceof ReadOnlyJsonObject)
+			return ((ReadOnlyJsonObject) object).m_object.entrySet ();
+		return object.entrySet ();
+	}
+
 	@Override
 	public JsonValue get (Object key)
 	{
