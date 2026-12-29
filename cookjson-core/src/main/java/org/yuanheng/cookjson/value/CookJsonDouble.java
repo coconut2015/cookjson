@@ -30,6 +30,9 @@ public class CookJsonDouble implements JsonNumber
 	/** up to 2^53, casting a double to long is the same as BigDecimal.longValue () */
 	private final static double MAX_EXACT_LONG = 9007199254740992.0;
 
+	/** numbers with up to this many digits are different doubles, except for subnormals */
+	private final static int MAX_UNIQUE_DIGITS = 15;
+
 	private final double m_value;
 	private BigDecimal m_decimal;
 
@@ -107,9 +110,15 @@ public class CookJsonDouble implements JsonNumber
 			BigDecimal decimal = BigDecimal.valueOf (m_value);
 			// Double.toString (), which valueOf uses, does not always give the
 			// shortest number, such as 9.999999999999999E22 for 1e23.  Use
-			// the number in toString () if they are different.
-			BigDecimal text = new BigDecimal (toString ());
-			m_decimal = decimal.compareTo (text) == 0 ? decimal : text;
+			// the number in toString () if they are different.  They cannot be
+			// different if there are only a few digits.
+			if (decimal.precision () > MAX_UNIQUE_DIGITS || Math.abs (m_value) < Double.MIN_NORMAL)
+			{
+				BigDecimal text = new BigDecimal (toString ());
+				if (decimal.compareTo (text) != 0)
+					decimal = text;
+			}
+			m_decimal = decimal;
 		}
 		return m_decimal;
 	}

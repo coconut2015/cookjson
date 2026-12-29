@@ -54,6 +54,31 @@ public class DoubleDecimalTest
 		}
 	}
 
+	/**
+	 * Numbers with 1 to 17 digits, including subnormals, and powers of 2.
+	 */
+	@Test
+	public void testDigits ()
+	{
+		Random random = new Random (2);
+		for (int digits = 1; digits <= 17; ++digits)
+		{
+			for (int i = 0; i < 1000; ++i)
+			{
+				StringBuilder buf = new StringBuilder ();
+				buf.append (1 + random.nextInt (9));
+				for (int j = 1; j < digits; ++j)
+					buf.append (random.nextInt (10));
+				buf.append ('e').append (random.nextInt (615) - 323 - digits);
+				double value = Double.parseDouble (buf.toString ());
+				if (!Double.isInfinite (value))
+					assertSame (value);
+			}
+		}
+		for (int i = Double.MIN_EXPONENT - 52; i <= Double.MAX_EXPONENT; ++i)
+			assertSame (Math.scalb (1.0, i));
+	}
+
 	@Test
 	public void testBigInteger ()
 	{
