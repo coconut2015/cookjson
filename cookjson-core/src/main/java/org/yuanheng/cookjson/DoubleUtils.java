@@ -49,9 +49,6 @@ import java.math.BigInteger;
  */
 public class DoubleUtils
 {
-	private final static int dblMantDig = 53;
-	/** The exponent of the smallest subnormal number. */
-	private final static int minExp = -1074;
 	private final static BigInteger[] bp5a = new BigInteger[326];
 
 	private static final long lp5[] =
@@ -86,46 +83,6 @@ public class DoubleUtils
 
 	private final static double llog2 = Math.log10 (2);
 
-	private static long rq (BigInteger num, BigInteger den)
-	{
-		BigInteger quorem[] = num.divideAndRemainder (den);
-		long quo = quorem[0].longValue ();
-		int cmpflg = quorem[1].shiftLeft (1).compareTo (den);
-		if ((quo & 1L) == 0L ? 1 == cmpflg : -1 < cmpflg)
-			return quo + 1L;
-		else
-			return quo;
-	}
-
-	private static double metd (long lmant, int point)
-	{
-		BigInteger mant = BigInteger.valueOf (lmant);
-		if (point >= 0)
-		{
-			BigInteger num = mant.multiply (bp5 (point));
-			int bex = num.bitLength () - dblMantDig;
-			if (bex <= 0)
-				return Math.scalb (num.doubleValue (), point);
-			long quo = rq (num, BigInteger.ONE.shiftLeft (bex));
-			return Math.scalb ((double) quo, bex + point);
-		}
-		int maxpow = bp5a.length - 1;
-		BigInteger scl = (-point <= maxpow) ? bp5 (-point) : bp5 (maxpow).multiply (bp5 (-point - maxpow));
-		int bex = mant.bitLength () - scl.bitLength () - dblMantDig;
-		// Subnormal numbers have fewer bits.  Round to those bits right away,
-		// since rounding twice can give a different result.
-		if (bex + point < minExp)
-			bex = minExp - point;
-		BigInteger num = mant.shiftLeft (-bex);
-		long quo = rq (num, scl);
-		if (64 - Long.numberOfLeadingZeros (quo) > dblMantDig)
-		{
-			bex++;
-			quo = rq (num, scl.shiftLeft (1));
-		}
-		return Math.scalb ((double) quo, bex + point);
-	}
-
 	/**
 	 * This function converts a double representation to a string format.
 	 *
@@ -142,40 +99,61 @@ public class DoubleUtils
 			return (f == 0.0) ? "0" : ((f > 0) ? "Infinity" : "-Infinity");
 		StringBuilder str = new StringBuilder (24);
 		if (f < 0)
-		{
 			str.append ('-');
-			// there is a rounding bug for negative values with positive
-			// exp, such as -5e100.  Negate the value to avoid the issue.
-			f = -f;
-		}
 		int ue2 = (int) (lbits >>> 52 & 0x7ff);
 		int e2 = ue2 - 1023 - 52 + (ue2 == 0 ? 1 : 0);
 		int point = (int) Math.ceil (e2 * llog2);
-		long lquo;
 		long lmant = (lbits & ((1L << 52) - 1)) + (ue2 == 0 ? 0L : 1L << 52);
-		BigInteger mant = BigInteger.valueOf (lmant);
+		// f is (lmant * ulp / den) * 10^point, where ulp / den is the distance
+		// to the next double.
+		BigInteger ulp;
+		BigInteger den;
 		if (e2 > 0)
 		{
-			BigInteger num = mant.shiftLeft (e2 - point);
-			lquo = rq (num, bp5 (point));
-			// powers of 2 can need more than one additional digit.
-			while (metd (lquo, point) != f)
-			{
-				num = num.shiftLeft (1);
-				lquo = rq (num, bp5 (--point));
-			}
+			ulp = BigInteger.ONE.shiftLeft (e2 - point);
+			den = bp5 (point);
 		}
 		else
 		{
-			BigInteger num = mant.multiply (bp5 (-point));
-			BigInteger den = BigInteger.ONE.shiftLeft (point - e2);
-			lquo = rq (num, den);
-			// powers of 2 can need more than one additional digit.
-			while (metd (lquo, point) != f)
+			ulp = bp5 (-point);
+			den = BigInteger.ONE.shiftLeft (point - e2);
+		}
+		BigInteger num = ulp.multiply (BigInteger.valueOf (lmant));
+		boolean even = (lmant & 1L) == 0L;
+		// The double below a power of 2 is only half as far away.
+		boolean powerOfTwo = lmant == 1L << 52 && ue2 > 1;
+		long lquo;
+		for (;;)
+		{
+			BigInteger[] quorem = num.divideAndRemainder (den);
+			lquo = quorem[0].longValue ();
+			// Round to the nearest, and get twice the rounding error.
+			BigInteger error = quorem[1].shiftLeft (1);
+			int cmp = error.compareTo (den);
+			if (cmp > 0 || (cmp == 0 && (lquo & 1L) != 0L))
 			{
-				point--;
+				++lquo;
+				error = den.shiftLeft (1).subtract (error);
+			}
+			else if (powerOfTwo)
+				error = error.shiftLeft (1);
+			// The digits are read back as f if the error is less than half of
+			// the distance to the next double.  A tie goes to the even one.
+			cmp = error.compareTo (ulp);
+			if (cmp < 0 || (cmp == 0 && even))
+				break;
+			// Add a digit.  Powers of 2 can need more than one.
+			--point;
+			if (e2 > 0)
+			{
+				num = num.shiftLeft (1);
+				ulp = ulp.shiftLeft (1);
+				den = bp5 (point);
+			}
+			else
+			{
 				num = num.multiply (BigInteger.TEN);
-				lquo = rq (num, den);
+				ulp = ulp.multiply (BigInteger.TEN);
 			}
 		}
 		String sman = Long.toString (lquo);
