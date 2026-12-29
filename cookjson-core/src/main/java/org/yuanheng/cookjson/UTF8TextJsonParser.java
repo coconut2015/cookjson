@@ -31,6 +31,11 @@ import org.yuanheng.cookjson.value.CookJsonString;
 /**
  * This parser is much like TextJsonParser, except that it only works on UTF-8
  * InputStream.  It can be several times faster than TextJsonParser.
+ * <p>
+ * To keep parsing fast, the column numbers and stream offsets in locations
+ * and error messages are counted in bytes.  A column number is thus higher
+ * than the number of characters if there are non-ASCII characters before it
+ * on the same line.  TextJsonParser counts both in Java chars.
  *
  * @author	Heng Yuan
  */
