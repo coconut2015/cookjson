@@ -17,7 +17,8 @@ package org.yuanheng.cookjson;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
-import java.util.LinkedList;
+import java.util.Iterator;
+import java.util.Map;
 import java.util.NoSuchElementException;
 
 import javax.json.*;
@@ -46,8 +47,9 @@ public class JsonStructureParser implements CookJsonParser
 
 	private static class ObjectQueue
 	{
-		JsonObject obj;
-		LinkedList<String> names;
+		Iterator<Map.Entry<String, JsonValue>> entries;
+		/** the current name and value */
+		Map.Entry<String, JsonValue> entry;
 	}
 
 	public JsonStructureParser (JsonStructure s)
@@ -78,13 +80,9 @@ public class JsonStructureParser implements CookJsonParser
 		}
 		else if (value instanceof JsonObject)
 		{
-			// for object, we need to store all the names in an array
-			JsonObject o = (JsonObject) value;
-			LinkedList<String> names = new LinkedList<String> ();
-			names.addAll (o.keySet ());
+			// for object, the iterator keeps the position
 			ObjectQueue q = new ObjectQueue ();
-			q.obj = o;
-			q.names = names;
+			q.entries = ReadOnlyJsonObject.getEntries ((JsonObject) value).iterator ();
 			m_queue.add (q);
 		}
 	}
@@ -113,7 +111,7 @@ public class JsonStructureParser implements CookJsonParser
 			// we are in an object
 			ObjectQueue q = (ObjectQueue) top ();
 			// we just handled the name, now get the value.
-			JsonValue v = q.obj.get (m_name);
+			JsonValue v = q.entry.getValue ();
 			m_name = null;
 			m_value = v;
 			if (v instanceof JsonStructure)
@@ -126,7 +124,7 @@ public class JsonStructureParser implements CookJsonParser
 			if (o instanceof ObjectQueue)
 			{
 				ObjectQueue q = (ObjectQueue) o;
-				if (q.names.isEmpty ())
+				if (!q.entries.hasNext ())
 				{
 					// no more objects
 					m_value = null;
@@ -135,7 +133,8 @@ public class JsonStructureParser implements CookJsonParser
 				}
 				else
 				{
-					m_name = q.names.removeFirst ();
+					q.entry = q.entries.next ();
+					m_name = q.entry.getKey ();
 					m_value = null;
 					m_event = Event.KEY_NAME;
 				}
