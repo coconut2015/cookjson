@@ -92,6 +92,27 @@ public class DoubleUtilsTest
 		Assert.assertEquals ("-1.5463105755125994e-308", DoubleUtils.toString (-1.5463105755125994e-308));
 	}
 
+	/**
+	 * Values where the digits, or the distance to the next double, are exactly
+	 * half way.
+	 */
+	@Test
+	public void testRounding ()
+	{
+		// the shorter digits are half way to the next double, and are read
+		// back as the even one
+		Assert.assertEquals ("3.689348814741888e19", DoubleUtils.toString (3.689348814741888e19));
+		Assert.assertEquals ("1.844674407385216e19", DoubleUtils.toString (1.844674407385216e19));
+		// this one is odd, so it needs all the digits
+		Assert.assertEquals ("3.6893488147418878e19", DoubleUtils.toString (3.6893488147418878e19));
+		// the last digit is half way, and is rounded to the even one
+		Assert.assertEquals ("1.7881393432617188e-7", DoubleUtils.toString (1.7881393432617188e-7));
+		Assert.assertEquals ("2.9802322387695312e-8", DoubleUtils.toString (2.9802322387695312e-8));
+		// powers of 2 where the digits are rounded up
+		Assert.assertEquals ("1.188182228934475e-212", DoubleUtils.toString (Math.scalb (1.0, -704)));
+		Assert.assertEquals ("1.262177448353619e-29", DoubleUtils.toString (Math.scalb (1.0, -96)));
+	}
+
 	private static void assertRoundTrip (double value)
 	{
 		String str = DoubleUtils.toString (value);
