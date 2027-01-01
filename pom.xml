@@ -25,6 +25,8 @@
 	<description>Parsers / generators for javax.json</description>
 	<url>http://cookjson.yuanheng.org</url>
 	<scm>
+		<connection>scm:git:https://github.com/coconut2015/cookjson.git</connection>
+		<developerConnection>scm:git:https://github.com/coconut2015/cookjson.git</developerConnection>
 		<url>https://github.com/coconut2015/cookjson</url>
 	</scm>
 	<licenses>
