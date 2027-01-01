@@ -15,9 +15,7 @@
  */
 package org.yuanheng.cookjson;
 
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.IOException;
+import java.io.*;
 
 import org.junit.Assert;
 import org.junit.Rule;
@@ -133,5 +131,71 @@ public class ConvertJsonTest
 		Assert.assertEquals (4, is.read (length));
 		is.close ();
 		Assert.assertArrayEquals (new byte[4], length);
+	}
+
+	private static byte[] read (File file) throws IOException
+	{
+		byte[] content = new byte[(int) file.length ()];
+		DataInputStream is = new DataInputStream (new FileInputStream (file));
+		is.readFully (content);
+		is.close ();
+		return content;
+	}
+
+	private File write (String name, byte[] content) throws IOException
+	{
+		File file = testFolder.newFile (name);
+		FileOutputStream os = new FileOutputStream (file);
+		os.write (content);
+		os.close ();
+		return file;
+	}
+
+	/**
+	 * The source and the target can be the same file.
+	 */
+	@Test
+	public void testSameFile () throws Exception
+	{
+		byte[] expected = read (new File ("../tests/data/complex1_pretty.json".replace ('/', File.separatorChar)));
+		File file = write ("same.json", read (new File ("../tests/data/complex1.json".replace ('/', File.separatorChar))));
+		ConvertJson.main (new String[]{ "-f", file.getPath (), "-t", file.getPath (), "-p" });
+		Assert.assertArrayEquals (expected, read (file));
+
+		// a different path to the same file
+		String path = new File (testFolder.getRoot (), "." + File.separator + "same.json").getPath ();
+		ConvertJson.main (new String[]{ "-f", file.getPath (), "-t", path, "-p" });
+		Assert.assertArrayEquals (expected, read (file));
+
+		expected = read (new File ("../tests/data/complex1.bson".replace ('/', File.separatorChar)));
+		file = write ("same.bson", expected);
+		ConvertJson.main (new String[]{ "-f", file.getPath (), "-t", file.getPath () });
+		Assert.assertArrayEquals (expected, read (file));
+	}
+
+	/**
+	 * A source that cannot be converted is left as is.
+	 */
+	@Test
+	public void testSameFileInvalid () throws Exception
+	{
+		byte[] content = "{\"a\":1,\"b\":]}".getBytes ("UTF-8");
+		File file = write ("invalid.json", content);
+
+		// the error exits, so run it in another process.
+		String java = System.getProperty ("java.home") + File.separator + "bin" + File.separator + "java";
+		ProcessBuilder builder = new ProcessBuilder (java, "-cp", System.getProperty ("java.class.path"),
+													 "org.yuanheng.cookjson.ConvertJson",
+													 "-f", file.getPath (), "-t", file.getPath (), "-p");
+		builder.redirectErrorStream (true);
+		Process process = builder.start ();
+		StringBuilder output = new StringBuilder ();
+		BufferedReader reader = new BufferedReader (new InputStreamReader (process.getInputStream ()));
+		String line;
+		while ((line = reader.readLine ()) != null)
+			output.append (line).append ('\n');
+		Assert.assertEquals (output.toString (), 1, process.waitFor ());
+		Assert.assertTrue (output.toString (), output.toString ().contains ("unexpected character ']'"));
+		Assert.assertArrayEquals (content, read (file));
 	}
 }
