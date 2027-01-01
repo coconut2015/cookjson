@@ -1036,7 +1036,23 @@ public class TextJsonGenerator implements CookJsonGenerator
 		m_closed = true;
 		try
 		{
-			flush ();
+			try
+			{
+				flush ();
+			}
+			catch (RuntimeException ex)
+			{
+				// the output is closed even if the last write fails.
+				try
+				{
+					m_out.close ();
+				}
+				catch (IOException ex2)
+				{
+					// report the first error.
+				}
+				throw ex;
+			}
 			m_out.close ();
 		}
 		catch (IOException ex)
