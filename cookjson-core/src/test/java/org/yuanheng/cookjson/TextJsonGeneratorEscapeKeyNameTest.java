@@ -19,6 +19,7 @@ import java.io.*;
 import java.util.NoSuchElementException;
 
 import javax.json.JsonNumber;
+import javax.json.JsonValue;
 import javax.json.stream.JsonGenerator;
 import javax.json.stream.JsonParser.Event;
 
@@ -179,5 +180,39 @@ public class TextJsonGeneratorEscapeKeyNameTest
 		testFile ("../tests/data/long.json");
 		testFile ("../tests/data/nested1.json");
 		testFile ("../tests/data/nested2.json");
+	}
+
+	private static void writeObject (TextJsonGenerator g)
+	{
+		CookJsonParser p = new TextJsonParser (new StringReader ("{\"a\\\"\":{\"b\":[{\"c\":1}]}}"));
+		p.next ();
+		JsonValue value = p.getValue ();
+
+		g.setKeyNameEscaped (true);
+		g.writeStartObject ();
+		g.write (Quote.quote ("x"), value);
+		g.writeStartArray (Quote.quote ("y")).write (value).writeEnd ();
+		g.write (Quote.quote ("z"), 1);
+		g.writeEnd ();
+		g.close ();
+	}
+
+	/**
+	 * The names in a JsonObject are not escaped, so the setting does not
+	 * apply to them.
+	 */
+	@Test
+	public void testJsonObject ()
+	{
+		String object = "{\"a\\\"\":{\"b\":[{\"c\":1}]}}";
+		String expected = "{\"x\":" + object + ",\"y\":[" + object + "],\"z\":1}";
+
+		StringWriter out = new StringWriter ();
+		writeObject (new TextJsonGenerator (out));
+		Assert.assertEquals (expected, out.toString ());
+
+		out = new StringWriter ();
+		writeObject (new PrettyTextJsonGenerator (out));
+		Assert.assertEquals (expected, out.toString ().replaceAll ("\\s", ""));
 	}
 }

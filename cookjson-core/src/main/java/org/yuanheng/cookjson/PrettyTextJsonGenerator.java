@@ -56,7 +56,7 @@ public class PrettyTextJsonGenerator extends TextJsonGenerator
 	}
 
 	@Override
-	void writeName (String name) throws IOException
+	void writeName (String name, boolean escaped) throws IOException
 	{
 		if (m_first)
 			m_first = false;
@@ -70,7 +70,7 @@ public class PrettyTextJsonGenerator extends TextJsonGenerator
 		for (int i = 0; i < indents; ++i)
 			w (indent);
 
-		if (m_keyNameEscaped)
+		if (escaped)
 			w (name);
 		else
 			quote (name);
@@ -165,7 +165,8 @@ public class PrettyTextJsonGenerator extends TextJsonGenerator
 				for (Map.Entry<String, JsonValue> entry : obj.entrySet ())
 				{
 					JsonValue v = entry.getValue ();
-					writeName (entry.getKey ());
+					// names in a JsonObject are never escaped.
+					writeName (entry.getKey (), false);
 					writeValue (v);
 				}
 				if (!m_first)

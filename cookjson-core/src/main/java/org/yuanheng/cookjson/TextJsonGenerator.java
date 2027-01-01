@@ -104,11 +104,26 @@ public class TextJsonGenerator implements CookJsonGenerator
 
 	void writeName (String name) throws IOException
 	{
+		writeName (name, m_keyNameEscaped);
+	}
+
+	/**
+	 * Write a key name.
+	 *
+	 * @param	name
+	 *			the key name.
+	 * @param	escaped
+	 *			true if the name is already quoted and escaped.
+	 * @throws	IOException
+	 *			in case of I/O error.
+	 */
+	void writeName (String name, boolean escaped) throws IOException
+	{
 		if (m_first)
 			m_first = false;
 		else
 			w (',');
-		if (m_keyNameEscaped)
+		if (escaped)
 			w (name);
 		else
 			quote (name);
@@ -472,7 +487,8 @@ public class TextJsonGenerator implements CookJsonGenerator
 				for (Map.Entry<String, JsonValue> entry : obj.entrySet ())
 				{
 					JsonValue v = entry.getValue ();
-					writeName (entry.getKey ());
+					// names in a JsonObject are never escaped.
+					writeName (entry.getKey (), false);
 					writeValue (v);
 				}
 				w ('}');
@@ -1104,6 +1120,9 @@ public class TextJsonGenerator implements CookJsonGenerator
 	 * This is useful in certain situations where the same key names
 	 * were repeatedly used.  Such as exporting data to JSON from
 	 * JDBC ResultSet.
+	 * <p>
+	 * It does not apply to the names inside a JsonObject that is written as
+	 * a value.  These are always quoted and escaped.
 	 *
 	 * @param	b
 	 *			true if the key names are already quoted and escaped, and
