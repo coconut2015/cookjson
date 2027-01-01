@@ -144,9 +144,15 @@ public class BsonFixLength
 
 		ArrayList<Pair> pairs = new ArrayList<Pair> ();
 
-		// compute the offsets and sizes need to be updated.
-		getOffsets (p, pairs);
-		p.close ();
+		try
+		{
+			// compute the offsets and sizes need to be updated.
+			getOffsets (p, pairs);
+		}
+		finally
+		{
+			p.close ();
+		}
 
 		// sort the pairs
 		Pair[] pa = pairs.toArray (new Pair[pairs.size ()]);
