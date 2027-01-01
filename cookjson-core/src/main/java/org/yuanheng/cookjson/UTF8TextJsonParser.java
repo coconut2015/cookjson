@@ -169,8 +169,7 @@ public class UTF8TextJsonParser implements CookJsonParser, CommentJsonParser
 	 *
 	 * @param	ch
 	 *			the first byte of the character.
-	 * @return	the character, with each UTF-16 code unit escaped, or null
-	 *			if the bytes are not valid UTF-8.
+	 * @return	the character, or null if the bytes are not valid UTF-8.
 	 */
 	private String decodeCharacter (byte ch)
 	{
@@ -225,11 +224,12 @@ public class UTF8TextJsonParser implements CookJsonParser, CommentJsonParser
 		if (codePoint < min || codePoint > Character.MAX_CODE_POINT ||
 			(codePoint >= Character.MIN_SURROGATE && codePoint <= Character.MAX_SURROGATE))
 			return null;
-		char[] chars = Character.toChars (codePoint);
-		StringBuilder builder = new StringBuilder ();
-		for (char c : chars)
-			builder.append (toUnicode (c));
-		return builder.toString ();
+		return new String (Character.toChars (codePoint));
+	}
+
+	private JsonParsingException unexpectedByte (byte ch)
+	{
+		return ioError ("unexpected byte 0x" + Integer.toHexString (ch & 0xff));
 	}
 
 	private JsonParsingException unexpected (byte ch)
@@ -263,9 +263,12 @@ public class UTF8TextJsonParser implements CookJsonParser, CommentJsonParser
 				if (ch < 0)
 				{
 					// a non-ASCII character
-					charStr = decodeCharacter (ch);
-					if (charStr == null)
-						return ioError ("unexpected byte 0x" + Integer.toHexString (ch & 0xff));
+					String str = decodeCharacter (ch);
+					if (str == null)
+						return unexpectedByte (ch);
+					charStr = "";
+					for (int i = 0; i < str.length (); ++i)
+						charStr += toUnicode (str.charAt (i));
 				}
 				else if (ch < ' ')
 				{
@@ -866,7 +869,12 @@ public class UTF8TextJsonParser implements CookJsonParser, CommentJsonParser
 				break;
 			}
 			default:
-				throw ioError ("unknown escape sequence '\\" + ((char)ch) + "'");
+			{
+				String str = ch < 0 ? decodeCharacter (ch) : Character.toString ((char)ch);
+				if (str == null)
+					throw unexpectedByte (ch);
+				throw ioError ("unknown escape sequence '\\" + str + "'");
+			}
 		}
 	}
 

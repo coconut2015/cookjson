@@ -145,4 +145,50 @@ public class NonAsciiErrorTest
 			Assert.assertEquals (json, expected, getError (json));
 		}
 	}
+
+	private static String escapeError (String error)
+	{
+		return "Parsing error at line 1, column 4, offset 3: " + error;
+	}
+
+	/**
+	 * The whole character is shown when it follows a backslash.
+	 */
+	@Test
+	public void testEscape ()
+	{
+		String[] inputs = { "\u00e9", "\u4e2d", "\uffff", "s" };
+		for (String str : inputs)
+		{
+			String json = "[\"\\" + str + "\"]";
+			String expected = escapeError ("unknown escape sequence '\\" + str + "'");
+			for (int size = 2; size < 10; ++size)
+				Assert.assertEquals (expected, getError (json.getBytes (BOM.utf8), size));
+			Assert.assertEquals (expected, getError (new TextJsonParser (new StringReader (json))));
+		}
+		// TextJsonParser only shows the high surrogate.
+		for (int size = 2; size < 10; ++size)
+			Assert.assertEquals (escapeError ("unknown escape sequence '\\\ud83d\ude00'"),
+								 getError ("[\"\\\ud83d\ude00\"]".getBytes (BOM.utf8), size));
+	}
+
+	/**
+	 * Bytes that are not valid UTF-8 are shown as bytes.
+	 */
+	@Test
+	public void testEscapeInvalidUTF8 ()
+	{
+		byte[][] inputs =
+		{
+			{ '[', '"', '\\', (byte) 0xff, '"', ']' },					// never in UTF-8
+			{ '[', '"', '\\', (byte) 0xe4, (byte) 0xb8, '"', ']' },	// cut short
+			{ '[', '"', '\\', (byte) 0xe4 }							// cut short by the end of input
+		};
+		String[] expected = { "ff", "e4", "e4" };
+		for (int i = 0; i < inputs.length; ++i)
+		{
+			for (int size = 2; size < 10; ++size)
+				Assert.assertEquals (escapeError ("unexpected byte 0x" + expected[i]), getError (inputs[i], size));
+		}
+	}
 }
