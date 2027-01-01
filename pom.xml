@@ -25,6 +25,8 @@
 	<description>Parsers / generators for javax.json</description>
 	<url>http://cookjson.yuanheng.org</url>
 	<scm>
+		<connection>scm:git:https://github.com/coconut2015/cookjson.git</connection>
+		<developerConnection>scm:git:https://github.com/coconut2015/cookjson.git</developerConnection>
 		<url>https://github.com/coconut2015/cookjson</url>
 	</scm>
 	<licenses>
@@ -48,16 +50,10 @@
 		<module>cookjson-benchmark</module>
 	</modules>
 
-	<distributionManagement>
-		<snapshotRepository>
-			<id>ossrh</id>
-			<url>https://oss.sonatype.org/content/repositories/snapshots</url>
-		</snapshotRepository>
-		<repository>
-			<id>ossrh</id>
-			<url>https://oss.sonatype.org/service/local/staging/deploy/maven2/</url>
-		</repository>
-	</distributionManagement>
+	<properties>
+		<!-- modules that are not published set this to true -->
+		<cookjson.skipPublishing>false</cookjson.skipPublishing>
+	</properties>
 
 	<build>
 		<sourceDirectory>src/main/java</sourceDirectory>
@@ -130,4 +126,29 @@
 			</plugin>
 		</plugins>
 	</build>
+
+	<profiles>
+		<!--
+		  Upload to the Maven Central Portal with "mvn -Prelease deploy".  The
+		  upload then has to be published at
+		  https://central.sonatype.com/publishing/deployments
+		-->
+		<profile>
+			<id>release</id>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.sonatype.central</groupId>
+						<artifactId>central-publishing-maven-plugin</artifactId>
+						<version>0.12.0</version>
+						<extensions>true</extensions>
+						<configuration>
+							<publishingServerId>central</publishingServerId>
+							<skipPublishing>${cookjson.skipPublishing}</skipPublishing>
+						</configuration>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+	</profiles>
 </project>
