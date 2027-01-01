@@ -18,6 +18,7 @@ package org.yuanheng.cookjson;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.PrintWriter;
 import java.util.HashMap;
 
@@ -43,6 +44,64 @@ public class ConvertJson
 		HelpFormatter formatter = new HelpFormatter ();
 		formatter.printHelp (pw, 78, "convertjson [options]", null, options, 2, HelpFormatter.DEFAULT_DESC_PAD, null);
 		pw.flush ();
+	}
+
+	/**
+	 * Check if two paths can be the same file.  Comparing the paths does not
+	 * find hard links.  However, the same file always has the same length
+	 * and time.
+	 *
+	 * @param	src
+	 *			the source file.
+	 * @param	dst
+	 *			the target file.
+	 * @return	false if the files are known to be different.  true otherwise.
+	 */
+	private static boolean canBeSameFile (File src, File dst)
+	{
+		return dst.isFile () &&
+			   src.length () == dst.length () &&
+			   src.lastModified () == dst.lastModified ();
+	}
+
+	/**
+	 * Create a temporary file that only the current user can read, since it
+	 * holds the content of the source.
+	 *
+	 * @return	the temporary file.
+	 * @throws	IOException
+	 *			in case of I/O error.
+	 */
+	private static File createTempFile () throws IOException
+	{
+		File file = File.createTempFile ("convertjson", null);
+		file.setReadable (false, false);
+		file.setReadable (true, true);
+		return file;
+	}
+
+	private static void copy (File src, File dst) throws IOException
+	{
+		FileInputStream is = new FileInputStream (src);
+		try
+		{
+			FileOutputStream os = new FileOutputStream (dst);
+			try
+			{
+				byte[] buffer = new byte[8192];
+				int size;
+				while ((size = is.read (buffer)) > 0)
+					os.write (buffer, 0, size);
+			}
+			finally
+			{
+				os.close ();
+			}
+		}
+		finally
+		{
+			is.close ();
+		}
 	}
 
 	public static void main (String[] args)
@@ -186,24 +245,59 @@ public class ConvertJson
 				p = f.createParser (is);
 			}
 	
-			FileOutputStream os = new FileOutputStream (dst);
-			JsonGenerator g;
-			if (dstBson)
+			// Opening the target empties it.  So if it can be the source,
+			// it is not touched until the conversion is done.
+			File dstFile = new File (dst);
+			File tmpFile = canBeSameFile (new File (src), dstFile) ? createTempFile () : null;
+			File outFile = tmpFile == null ? dstFile : tmpFile;
+			boolean keepTmpFile = false;
+			try
 			{
-				JsonGeneratorFactory f = provider.createGeneratorFactory (bsonConfig);
-				g = f.createGenerator (os);
-			}
-			else
-			{
-				JsonGeneratorFactory f = provider.createGeneratorFactory (textConfig);
-				g = f.createGenerator (os);
-			}
-			Utils.convert (p, g);
-			g.close ();
-			p.close ();
+				FileOutputStream os = new FileOutputStream (outFile);
+				try
+				{
+					JsonGenerator g;
+					if (dstBson)
+					{
+						JsonGeneratorFactory f = provider.createGeneratorFactory (bsonConfig);
+						g = f.createGenerator (os);
+					}
+					else
+					{
+						JsonGeneratorFactory f = provider.createGeneratorFactory (textConfig);
+						g = f.createGenerator (os);
+					}
+					Utils.convert (p, g);
+					g.close ();
+					p.close ();
+				}
+				finally
+				{
+					os.close ();
+				}
 
-			if (dstBson && fixBson)
-				BsonFixLength.fix (new File (dst));
+				if (dstBson && fixBson)
+					BsonFixLength.fix (outFile);
+
+				if (tmpFile != null)
+				{
+					try
+					{
+						copy (tmpFile, dstFile);
+					}
+					catch (IOException ex)
+					{
+						// this can be the only complete copy left.
+						keepTmpFile = true;
+						throw new IOException (ex.getMessage () + "\nThe output was saved in " + tmpFile.getPath ());
+					}
+				}
+			}
+			finally
+			{
+				if (tmpFile != null && !keepTmpFile)
+					tmpFile.delete ();
+			}
 		}
 		catch (IllegalStateException ex)
 		{
